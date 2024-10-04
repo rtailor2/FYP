@@ -5,12 +5,22 @@ What I did: Cloned repo, created diary, and intiated construction of the Project
 What I achieved since last entry: N/A
 Next steps: Continue creation of Project Plan.
 
-## Tuesday 1st of October (3:01:64 hours)
+## Tuesday 1st of October (3:01 hours)
 What I did: Wrote the abstract for the Project Plan, and collected references using Google Scholar, planned abstract and formed ideas for project.
 What I achieved since last entry: Abstract completion on the Project Plan.
-Next steps: Complete the timeline and risks and mitigations section of the Project Plan.
+Next steps: Complete the timeline and the risks and mitigations section of the Project Plan.
 
-## Wednesday 2nd of October (:50:00 hours)
+## Wednesday 2nd of October (:56:00 hours)
 What I did: Attended the online Project Plan lecture.
-What I achieved since last entry:
-Next steps:
+What I achieved since last entry: N/A
+Next steps: Complete the timeline and the risks and mitigations section of the Project Plan.
+
+## Thursday 3rd of October (1:30 hours)
+What I did: Created questions to ask my supervisor, then had supervisor meeting. Completed the timeline section of the Project Plan.
+What I achieved since last entry: Completed the timeline section of the Project Plan.
+Next steps: Complete the risks and mitigations section of the Project Plan.
+
+## Friday 4th of October (:50 hours)
+What I did: Begun writing revised version of an abstract.
+What I achieved since last entry: Realised that my abstract was too technical.
+Next steps: Complete abstract of Project Plan.
