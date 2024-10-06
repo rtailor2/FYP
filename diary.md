@@ -20,7 +20,14 @@ What I did: Created questions to ask my supervisor, then had supervisor meeting.
 What I achieved since last entry: Completed the timeline section of the Project Plan.
 Next steps: Complete the risks and mitigations section of the Project Plan.
 
-## Friday 4th of October (:50 hours)
+## Friday 4th of October (:50:00 hours)
 What I did: Begun writing revised version of an abstract.
 What I achieved since last entry: Realised that my abstract was too technical.
 Next steps: Complete abstract of Project Plan.
+
+## Saturday 5th of October (3:04:51 hours)
+What I did: Wrote and compared three versions of my abstract. Added more information to my timeline. Added relevance reasoning to my bibliography.
+What I achieved since last entry: Completed the abstract. Added more information to my timeline. Added relevance reasoning to my bibliography.
+Next steps: Begin the risks and mitigations section of the Project Plan.
+
+### Week total hours: 8
