@@ -37,7 +37,7 @@ What I did: Almost completed the risks and mitigations section of the Project Pl
 What I achieved since last entry: Made substnatial progress to the risks and mitigations section of the Project Plan.
 Next steps: Complete the Project Plan.
 
-## Wednesday 9th of October (1:51:39 hours)
+## Wednesday 9th of October (2:09:21 hours)
 What I did: Completed the Project Plan.
 What I achieved since last entry: Completed the Project Plan.
 Next steps: Begin week 3 work on the timeline.
