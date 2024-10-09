@@ -30,4 +30,9 @@ What I did: Wrote and compared three versions of my abstract. Added more informa
 What I achieved since last entry: Completed the abstract. Added more information to my timeline. Added relevance reasoning to my bibliography.
 Next steps: Begin the risks and mitigations section of the Project Plan.
 
-### Week total hours: 8
+### Week total time: 11:21:51
+
+## Tuesday 8th of October (4:51:23 hours)
+What I did: Almost completed the risks and mitigations section of the Project Plan.
+What I achieved since last entry: Made substantial progress to the risks and mitigations section of the Project Plan.
+Next steps: Complete the Project Plan.
