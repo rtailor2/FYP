@@ -41,3 +41,8 @@ Next steps: Complete the Project Plan.
 What I did: Completed the Project Plan.
 What I achieved since last entry: Completed the Project Plan.
 Next steps: Begin week 3 work on the timeline.
+
+## Thursday 10th of October (0:37:52 hours)
+What I did: Included a PERT calculation to each week on the timeline and included a Gantt chart.
+What I achieved since last entry: Included a PERT calculation to each week on the timeline and included a Gantt chart.
+Next steps: Begin week 3 work on the timeline.
