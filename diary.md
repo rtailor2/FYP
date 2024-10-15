@@ -47,7 +47,7 @@ What I did: Included a PERT calculation to each week on the timeline and include
 What I achieved since last entry: Included a PERT calculation to each week on the timeline and included a Gantt chart.
 Next steps: Begin week 3 work on the timeline.
 
-## Tuesday 15th of October (:: hours)
-What I did: Participated in a tutorial to learn how to use PyGame. Created the document for the interim report.
-What I achieved since last entry: Document creation with the beginning of the bibliography for the interim report.
-Next steps: 
+## Tuesday 15th of October (2:45:25 hours)
+What I did: Participated in a tutorial to learn how to use PyGame. Created the document for the interim report. Basic game visualisation creation.
+What I achieved since last entry: Document creation with the beginning of the bibliography for the interim report. Basic game visualisation creation.
+Next steps: Continue with the game visualisation creation.
