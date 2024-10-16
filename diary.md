@@ -51,3 +51,8 @@ Next steps: Begin week 3 work on the timeline.
 What I did: Participated in a tutorial to learn how to use PyGame. Created the document for the interim report. Basic game visualisation creation.
 What I achieved since last entry: Document creation with the beginning of the bibliography for the interim report. Basic game visualisation creation.
 Next steps: Continue with the game visualisation creation.
+
+## Wednesday 16th of October (:: hours)
+What I did: Corrected repo layout.
+What I achieved since last entry:
+Next steps:
