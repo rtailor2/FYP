@@ -1,58 +1,56 @@
 # Diary
 
-## Monday 30th of September (2 hours)
-What I did: Cloned repo, created diary, and intiated construction of the Project Plan.
-What I achieved since last entry: N/A
-Next steps: Continue creation of Project Plan.
-
-## Tuesday 1st of October (3:01 hours)
-What I did: Wrote the abstract for the Project Plan, and collected references using Google Scholar, planned abstract and formed ideas for project.
-What I achieved since last entry: Abstract completion on the Project Plan.
-Next steps: Complete the timeline and the risks and mitigations section of the Project Plan.
-
-## Wednesday 2nd of October (:56:00 hours)
-What I did: Attended the online Project Plan lecture.
-What I achieved since last entry: N/A
-Next steps: Complete the timeline and the risks and mitigations section of the Project Plan.
-
-## Thursday 3rd of October (1:30 hours)
-What I did: Created questions to ask my supervisor, then had supervisor meeting. Completed the timeline section of the Project Plan.
-What I achieved since last entry: Completed the timeline section of the Project Plan.
-Next steps: Complete the risks and mitigations section of the Project Plan.
-
-## Friday 4th of October (:50:00 hours)
-What I did: Begun writing revised version of an abstract.
-What I achieved since last entry: Realised that my abstract was too technical.
-Next steps: Complete abstract of Project Plan.
-
-## Saturday 5th of October (3:04:51 hours)
-What I did: Wrote and compared three versions of my abstract. Added more information to my timeline. Added relevance reasoning to my bibliography.
-What I achieved since last entry: Completed the abstract. Added more information to my timeline. Added relevance reasoning to my bibliography.
-Next steps: Begin the risks and mitigations section of the Project Plan.
-
-### Week total time: 11:21:51
-
-## Tuesday 8th of October (4:51:23 hours)
-What I did: Almost completed the risks and mitigations section of the Project Plan.
-What I achieved since last entry: Made substnatial progress to the risks and mitigations section of the Project Plan.
-Next steps: Complete the Project Plan.
-
-## Wednesday 9th of October (2:09:21 hours)
-What I did: Completed the Project Plan.
-What I achieved since last entry: Completed the Project Plan.
-Next steps: Begin week 3 work on the timeline.
-
-## Thursday 10th of October (0:37:52 hours)
-What I did: Included a PERT calculation to each week on the timeline and included a Gantt chart.
-What I achieved since last entry: Included a PERT calculation to each week on the timeline and included a Gantt chart.
-Next steps: Begin week 3 work on the timeline.
+## Wednesday 16th of October (1:57:16 hours)
+What I did: Corrected repo and diary layout. Added backgrounds. Continued PyGame tutorial.
+What I achieved since last entry: Continued game viualisation creation.
+Next steps: Continue with the game visualisation creation.
 
 ## Tuesday 15th of October (2:45:25 hours)
 What I did: Participated in a tutorial to learn how to use PyGame. Created the document for the interim report. Basic game visualisation creation.
 What I achieved since last entry: Document creation with the beginning of the bibliography for the interim report. Basic game visualisation creation.
 Next steps: Continue with the game visualisation creation.
 
-## Wednesday 16th of October (:: hours)
-What I did: Corrected repo layout.
-What I achieved since last entry:
-Next steps:
+## Thursday 10th of October (0:37:52 hours)
+What I did: Included a PERT calculation to each week on the timeline and included a Gantt chart.
+What I achieved since last entry: Included a PERT calculation to each week on the timeline and included a Gantt chart.
+Next steps: Begin week 3 work on the timeline.
+
+## Wednesday 9th of October (2:09:21 hours)
+What I did: Completed the Project Plan.
+What I achieved since last entry: Completed the Project Plan.
+Next steps: Begin week 3 work on the timeline.
+
+## Tuesday 8th of October (4:51:23 hours)
+What I did: Almost completed the risks and mitigations section of the Project Plan.
+What I achieved since last entry: Made substnatial progress to the risks and mitigations section of the Project Plan.
+Next steps: Complete the Project Plan.
+
+## Saturday 5th of October (3:04:51 hours)
+What I did: Wrote and compared three versions of my abstract. Added more information to my timeline. Added relevance reasoning to my bibliography.
+What I achieved since last entry: Completed the abstract. Added more information to my timeline. Added relevance reasoning to my bibliography.
+Next steps: Begin the risks and mitigations section of the Project Plan.
+
+## Friday 4th of October (:50:00 hours)
+What I did: Begun writing revised version of an abstract.
+What I achieved since last entry: Realised that my abstract was too technical.
+Next steps: Complete abstract of Project Plan.
+
+## Thursday 3rd of October (1:30 hours)
+What I did: Created questions to ask my supervisor, then had supervisor meeting. Completed the timeline section of the Project Plan.
+What I achieved since last entry: Completed the timeline section of the Project Plan.
+Next steps: Complete the risks and mitigations section of the Project Plan.
+
+## Wednesday 2nd of October (:56:00 hours)
+What I did: Attended the online Project Plan lecture.
+What I achieved since last entry: N/A
+Next steps: Complete the timeline and the risks and mitigations section of the Project Plan.
+
+## Tuesday 1st of October (3:01 hours)
+What I did: Wrote the abstract for the Project Plan, and collected references using Google Scholar, planned abstract and formed ideas for project.
+What I achieved since last entry: Abstract completion on the Project Plan.
+Next steps: Complete the timeline and the risks and mitigations section of the Project Plan.
+
+## Monday 30th of September (2 hours)
+What I did: Cloned repo, created diary, and intiated construction of the Project Plan.
+What I achieved since last entry: N/A
+Next steps: Continue creation of Project Plan.

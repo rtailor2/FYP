@@ -9,7 +9,6 @@ pygame.display.set_caption('Maze Game') # Set the name of the maze game
 clock = pygame.time.Clock()
 
 small_background = pygame.image.load('Graphics/Background/Small.png')
-pink = pygame.image.load('Graphics/Background/Pink.png')
 
 while True: # So the display surface remains open
     # Event loop - to check for all the possible types of player input
@@ -18,7 +17,6 @@ while True: # So the display surface remains open
                 pygame.quit()
                 exit()
 
-    screen.blit(pink, (100, 100))
     screen.blit(small_background, (0,0)) # Block image transfer (put one surface on another surface)
     
 
