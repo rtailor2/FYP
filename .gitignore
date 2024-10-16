@@ -21,6 +21,13 @@
 .DS_Store
 .AppleDouble
 .LSOverride
+.metadata
+Thumbs.db
+
+### Artefacts that can be automatically retrieved by commands ###
+node_modules
+Target
+*.class
 
 # Icon must end with two \r
 Icon
