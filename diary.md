@@ -1,5 +1,10 @@
 # Diary
 
+## Saturday 26th of October (2:29:43 hours)
+What I did: Created maze creator using DFS (with the help of referenced videos).
+What I achieved since last entry: DFS maze creator.
+Next steps: Add in user, adversary, rectangles, sprites.
+
 ## Wednesday 16th of October
 What I did: Corrected repo layout.
 
