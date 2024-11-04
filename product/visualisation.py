@@ -18,9 +18,33 @@ while True: # So the display surface remains open
                 pygame.quit()
                 exit()
 
-    screen.blit(pink, (100, 100))
-    screen.blit(small_background, (0,0)) # Block image transfer (put one surface on another surface)
+    [cell.draw() for cell in grid_cells]
+    current_cell.visited = True
+    current_cell.draw_current_cell()
     
+    #[pygame.draw.rect(screen, colors[i], (cell.x * tile + 5, cell.y * tile + 5, tile - 10, tile - 10), border_radius = 12) for i, cell in enumerate(stack)]
+    #screen.blit(small_background, (0,0)) # Block image transfer (put one surface on another surface)
+    #screen.blit(player_surf, player_rect)
+
+    next_cell = current_cell.check_neighbours()
+    if next_cell:
+        next_cell.visited = True
+        stack.append(current_cell)
+        #colors.append((min(color, 255), 10, 100))
+        #color += 1
+        remove_walls(current_cell, next_cell)
+        current_cell = next_cell
+    elif stack:
+            current_cell = stack.pop()
+
+    paths_removed += 1
+    if (paths_removed < 10):
+        add_extra_paths(grid_cells)
+
+    if current_cell == grid_cells[0]:
+        pygame.draw.rect(screen, pygame.Color('darkslategray'), (current_cell.x + 2, current_cell.y + 2, tile - 2, tile + 2))
+
+    player = Player()
 
     pygame.display.update() # Updates the display surface so anything drawn inside the loop is displayed to the player
     clock.tick(60)
