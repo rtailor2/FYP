@@ -16,10 +16,10 @@ screen = pygame.display.set_mode((res))
 pygame.display.set_caption('Maze Game') # Set the name of the maze game
 clock = pygame.time.Clock()
 
-small_background = pygame.image.load('product/Graphics/Background/Small.png').convert_alpha()
+#small_background = pygame.image.load('product/Graphics/Background/Small.png').convert_alpha()
 
-player_surf = pygame.image.load('product/Graphics/Main Characters/Virtual Guy/Idle (32x32).png').convert_alpha()
-player_rect = player_surf.get_rect(midleft = (80, 200))
+#player_surf = pygame.image.load('product/Graphics/Main Characters/Virtual Guy/Idle (32x32).png').convert_alpha()
+#player_rect = player_surf.get_rect(midleft = (80, 200))
 
 class Cell:
     def __init__(self, x, y):
@@ -119,10 +119,46 @@ def generate_maze():
             current_cell = array.pop()
     return grid_cells
 
+def add_extra_paths(grid_cells, extra_paths=10):
+    for x in range(extra_paths):
+
+        # Pick a random cell
+        cell = choice(grid_cells)
+
+        # Find the neighbours of the cell
+        neighbours = []
+        if cell.y > 0:
+            neighbours.append(grid_cells[(cell.x) + (cell.y - 1) * columns]) # Top
+        if cell.x < columns - 1:
+            neighbours.append(grid_cells[(cell.x + 1) + cell.y * columns]) # Right
+        if cell.y < rows - 1:
+            neighbours.append(grid_cells[(cell.x) + (cell.y + 1) * columns]) # Bottom
+        if cell.x > 0:
+            neighbours.append(grid_cells[(cell.x - 1) + cell.y * columns]) # Left
+
+        # Randomly select a neighbouring cell and remove the walls if they're still up
+        if neighbours:
+            neighbour = choice(neighbours)
+            if cell.x == neighbour.x:
+                if cell.y < neighbour.y: # If the neighbour is below
+                    cell.walls["bottom"] = False
+                    neighbour.walls["top"] = False
+                elif cell.y > neighbour.y: # If the neighbour is above
+                    cell.walls["top"] = False
+                    neighbour.walls["bottom"] = False
+            elif cell.y == neighbour.y:
+                if cell.x < neighbour.x: # If the neighbour is to the right
+                    cell.walls["right"] = False
+                    neighbour.walls["left"] = False
+                elif cell.x > neighbour.x: # If the neighbour is to the left
+                    cell.walls["left"] = False
+                    neighbour.walls["right"] = False
+
+
 grid_cells = [Cell(column, row) for row in range(rows) for column in range(columns)]
 current_cell = grid_cells[0]
 stack = []
-
+paths_removed = 0
 
 while True: # So the display surface remains open
 
@@ -153,5 +189,10 @@ while True: # So the display surface remains open
     elif stack:
             current_cell = stack.pop()
 
+    paths_removed += 1
+    if (paths_removed < 15):
+        add_extra_paths(grid_cells)
+        print("bye")
+
     pygame.display.update() # Updates the display surface so anything drawn inside the loop is displayed to the player
-    clock.tick(30)
+    clock.tick(60)
