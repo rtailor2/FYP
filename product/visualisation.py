@@ -18,9 +18,6 @@ clock = pygame.time.Clock()
 
 #small_background = pygame.image.load('product/Graphics/Background/Small.png').convert_alpha()
 
-#player_surf = pygame.image.load('product/Graphics/Main Characters/Virtual Guy/Idle (32x32).png').convert_alpha()
-#player_rect = player_surf.get_rect(midleft = (80, 200))
-
 class Cell:
     def __init__(self, x, y):
         self.x, self.y = x, y
@@ -33,6 +30,7 @@ class Cell:
     def draw_current_cell(self):
         x, y = self.x * tile, self.y * tile
         pygame.draw.rect(screen, pygame.Color('darkorange'), (x + 2, y + 2, tile - 2, tile + 2))
+    
     def draw(self):
         x, y = (self.x * tile), (self.y * tile)
 
@@ -159,6 +157,17 @@ grid_cells = [Cell(column, row) for row in range(rows) for column in range(colum
 current_cell = grid_cells[0]
 stack = []
 paths_removed = 0
+maze_complete = False
+
+class Player:
+    def init(self, x, y):
+        self.x, self.y = x, y
+        
+    def draw(self):
+        px, py = ((self.x * tile + tile // 2), (self.y * tile + tile // 2))
+
+        player_surf = pygame.image.load('product/Graphics/Main Characters/Virtual Guy/Idle (32x32).png').convert_alpha()
+        player_rect = player_surf.get_rect(midleft = (80, 200))
 
 while True: # So the display surface remains open
 
@@ -192,7 +201,11 @@ while True: # So the display surface remains open
     paths_removed += 1
     if (paths_removed < 15):
         add_extra_paths(grid_cells)
-        print("bye")
+
+    if current_cell == grid_cells[0]:
+        pygame.draw.rect(screen, pygame.Color('darkslategray'), (current_cell.x + 2, current_cell.y + 2, tile - 2, tile + 2))
+
+    player = Player()
 
     pygame.display.update() # Updates the display surface so anything drawn inside the loop is displayed to the player
     clock.tick(60)
