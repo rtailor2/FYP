@@ -160,15 +160,37 @@ paths_removed = 0
 maze_complete = False
 
 class Player:
-    def init(self, x, y):
+    
+    def __init__(self, x, y):
         self.x, self.y = x, y
+        self.player_surf = pygame.image.load('Graphics/Main Characters/Virtual Guy/Jump (32x32).png').convert_alpha()
+        self.player_surf = pygame.transform.scale(self.player_surf, (32, 32))
+
+    def draw(self, screen):
+        screen.blit(self.player_surf, (self.x, self.y))
+        #px, py = ((self.x * tile + tile // 2), (self.y * tile + tile // 2))
+        #player_rect = player_surf.get_rect(midleft = (80, 200))
+
+    def move(self, dx, dy, grid_cells):
+        # Calculation of the players new position
+        new_x, new_y = self.x + dx, self.y + dy
+
+        # Checking if the new cell has potentially blocked movement
+        current_cell = grid_cells[self.y * columns + self.x]
+        target_cell = grid_cells[new_y * columns + new_x]
+
+        if dx == 1 and not current_cell.walls["right"]: # Moving right
+            self.x = new_x
+        elif dx == -1 and not current_cell.walls["left"]: # Moving left
+            self.x = new_x
+        elif dy == 1 and not current_cell.walls["bottom"]: # Moving down
+            self.y = new_y
+        elif dy == -1 and not current_cell.walls["top"]: # Moving up
+            self.y = new_y
         
-    def draw(self):
-        px, py = ((self.x * tile + tile // 2), (self.y * tile + tile // 2))
 
-        player_surf = pygame.image.load('product/Graphics/Main Characters/Virtual Guy/Idle (32x32).png').convert_alpha()
-        player_rect = player_surf.get_rect(midleft = (80, 200))
-
+player = Player(current_cell.x, current_cell.y)
+        
 while True: # So the display surface remains open
 
     screen.fill(pygame.Color('darkslategray'))
@@ -178,14 +200,24 @@ while True: # So the display surface remains open
             if event.type == pygame.QUIT: # Allows the user to quit the game if they wish
                 pygame.quit()
                 exit()
+            elif event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_RIGHT:
+                    player.move(1, 0, grid_cells)
+                elif event.key == pygame.K_LEFT:
+                    player.move(-1, 0, grid_cells)
+                elif event.key == pygame.K_DOWN:
+                    player.move(0, 1, grid_cells)
+                elif event.key == pygame.K_UP:
+                    player.move(0, -1, grid_cells)
 
     [cell.draw() for cell in grid_cells]
+
     current_cell.visited = True
     current_cell.draw_current_cell()
     
     #[pygame.draw.rect(screen, colors[i], (cell.x * tile + 5, cell.y * tile + 5, tile - 10, tile - 10), border_radius = 12) for i, cell in enumerate(stack)]
     #screen.blit(small_background, (0,0)) # Block image transfer (put one surface on another surface)
-    #screen.blit(player_surf, player_rect)
+    #screen.blit(Player.player_surf, Player.player_rect)
 
     next_cell = current_cell.check_neighbours()
     if next_cell:
@@ -198,14 +230,13 @@ while True: # So the display surface remains open
     elif stack:
             current_cell = stack.pop()
 
-    paths_removed += 1
     if (paths_removed < 15):
         add_extra_paths(grid_cells)
+        paths_removed += 1
 
     if current_cell == grid_cells[0]:
         pygame.draw.rect(screen, pygame.Color('darkslategray'), (current_cell.x + 2, current_cell.y + 2, tile - 2, tile + 2))
-
-    player = Player()
+        player.draw(screen) # Drawing the player
 
     pygame.display.update() # Updates the display surface so anything drawn inside the loop is displayed to the player
     clock.tick(60)
