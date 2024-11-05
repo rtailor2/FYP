@@ -16,7 +16,11 @@ screen = pygame.display.set_mode((res))
 pygame.display.set_caption('Maze Game') # Set the name of the maze game
 clock = pygame.time.Clock()
 
-#small_background = pygame.image.load('product/Graphics/Background/Small.png').convert_alpha()
+small = False
+medium = False
+large = False
+
+limit = 0
 
 class Cell:
     def __init__(self, x, y):
@@ -24,8 +28,6 @@ class Cell:
         self.walls = {'top': True, 'right': True, 'bottom': True, 'left': True}
         self.visited = False
         self.thickness = 4
-        self.colors = []
-        self.color = 50
 
     def draw_current_cell(self):
         x, y = self.x * tile, self.y * tile
@@ -59,18 +61,18 @@ class Cell:
             rects.append(pygame.Rect((x, y), (self.thickness), tile))
         return rects
 
-    def check_cell(self, x, y):
+    def check_cell(self, x, y, grid_cells):
         find_index = lambda x, y: x + y * columns
         if (x < 0) or (x > columns - 1) or (y < 0) or (y > rows - 1):
             return False
         return grid_cells[find_index(x, y)]
     
-    def check_neighbours(self):
+    def check_neighbours(self, grid_cells):
         neighbours = []
-        top = self.check_cell(self.x, self.y - 1)
-        right = self.check_cell(self.x + 1, self.y)
-        bottom = self.check_cell(self.x, self.y + 1)
-        left = self.check_cell(self.x - 1, self.y)
+        top = self.check_cell(self.x, self.y - 1, grid_cells)
+        right = self.check_cell(self.x + 1, self.y, grid_cells)
+        bottom = self.check_cell(self.x, self.y + 1, grid_cells)
+        left = self.check_cell(self.x - 1, self.y, grid_cells)
         if top and not top.visited:
             neighbours.append(top)
         if right and not right.visited:
@@ -99,9 +101,8 @@ def remove_walls(current, next):
         next.walls['top'] = False
 
 def generate_maze():
-    grid_cells = [Cell(column, row) for row in range(rows) for column in range(columns)]
     current_cell = grid_cells[0]
-    array = []
+    stack = []
     break_count = 1
 
     while break_count != len(grid_cells):
@@ -110,11 +111,11 @@ def generate_maze():
         if next_cell:
             next_cell.visited = True
             break_count += 1
-            array.append(current_cell)
+            stack.append(current_cell)
             remove_walls(current_cell, next_cell)
             current_cell = next_cell
-        elif array:
-            current_cell = array.pop()
+        elif stack:
+            current_cell = stack.pop()
     return grid_cells
 
 def add_extra_paths(grid_cells, extra_paths=10):
@@ -167,8 +168,6 @@ class Player:
 
     def draw(self, screen):
         screen.blit(self.player_surf, (self.x * tile, self.y * tile))
-        #px, py = ((self.x * tile + tile // 2), (self.y * tile + tile // 2))
-        #player_rect = player_surf.get_rect(midleft = (80, 200))
 
     def move(self, dx, dy, grid_cells):
         # Calculation of the players new position
@@ -201,8 +200,6 @@ class Enemy1:
 
     def draw(self, screen):
         screen.blit(self.enemy1_surf, (self.x * tile, self.y * tile))
-        #px, py = ((self.x * tile + tile // 2), (self.y * tile + tile // 2))
-        #player_rect = player_surf.get_rect(midleft = (80, 200))
 
     def move(self, dx, dy, grid_cells):
         # Calculation of the enemy 1's new position
@@ -227,8 +224,6 @@ class Enemy2:
 
     def draw(self, screen):
         screen.blit(self.enemy2_surf, (self.x * tile, self.y * tile))
-        #px, py = ((self.x * tile + tile // 2), (self.y * tile + tile // 2))
-        #player_rect = player_surf.get_rect(midleft = (80, 200))
 
     def move(self, dx, dy, grid_cells):
         # Calculation of the enemy 1's new position
@@ -253,8 +248,6 @@ class Enemy3:
 
     def draw(self, screen):
         screen.blit(self.enemy3_surf, (self.x * tile, self.y * tile))
-        #px, py = ((self.x * tile + tile // 2), (self.y * tile + tile // 2))
-        #player_rect = player_surf.get_rect(midleft = (80, 200))
 
     def move(self, dx, dy, grid_cells):
         # Calculation of the enemy 1's new position
@@ -271,55 +264,104 @@ class Enemy3:
 cell = choice(grid_cells)
 enemy3 = Enemy3(cell.x, cell.y)
 
+class Button1:
+    def __init__(self):
+        self.button1_surf = pygame.image.load('Graphics/Levels/01.png').convert_alpha()
+        self.button1_surf = pygame.transform.scale(self.button1_surf, (100, 100))
+
+        self.rect = self.button1_surf.get_rect(topleft=(200, 200)) # Set the top left position
+        self.visible = True
+    
+    def draw(self, screen):
+        if self.visible:
+            screen.blit(self.button1_surf, (200, 200))
+
+    def check_click(self, mouse_pos):
+        global small
+        #Check if the mouse position is over the button
+        if self.rect.collidepoint(mouse_pos):
+            self.visible = False
+            small = True
+            print("Small size maze selected")
+
+            res = width, height = 641, 641
+            tile = 16
+            columns, rows = width // tile, height // tile
+
+            # Display surface - the window the player will see
+            #screen = pygame.display.set_mode((res)) 
+            #generate_maze()
+            #maze_generated = True
+
+            return True
+        return False
+    
+maze_generated = False # Boolean to check if the maze has been generated
+
+button1 = Button1()
+
 while True: # So the display surface remains open
 
     screen.fill(pygame.Color('darkslategray'))
 
+    button1.draw(screen)
+
+    if small == True:
+        limit = 3
+    if medium == True:
+        limit = 15
+    if large == True:
+        limit = 30
+
+    if maze_generated:
+        [cell.draw() for cell in grid_cells]
+
     # Event loop - to check for all the possible types of player input
     for event in pygame.event.get():
-            if event.type == pygame.QUIT: # Allows the user to quit the game if they wish
-                pygame.quit()
-                exit()
-            elif event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_RIGHT:
-                    player.move(1, 0, grid_cells)
-                elif event.key == pygame.K_LEFT:
-                    player.move(-1, 0, grid_cells)
-                elif event.key == pygame.K_DOWN:
-                    player.move(0, 1, grid_cells)
-                elif event.key == pygame.K_UP:
-                    player.move(0, -1, grid_cells)
+        if event.type == pygame.QUIT: # Allows the user to quit the game if they wish
+            pygame.quit()
+            exit()
 
-    [cell.draw() for cell in grid_cells]
+        elif event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_RIGHT:
+                player.move(1, 0, grid_cells)
+            elif event.key == pygame.K_LEFT:
+                player.move(-1, 0, grid_cells)
+            elif event.key == pygame.K_DOWN:
+                player.move(0, 1, grid_cells)
+            elif event.key == pygame.K_UP:
+                player.move(0, -1, grid_cells)
 
-    current_cell.visited = True
-    current_cell.draw_current_cell()
-    
-    #[pygame.draw.rect(screen, colors[i], (cell.x * tile + 5, cell.y * tile + 5, tile - 10, tile - 10), border_radius = 12) for i, cell in enumerate(stack)]
-    #screen.blit(small_background, (0,0)) # Block image transfer (put one surface on another surface)
-    #screen.blit(Player.player_surf, Player.player_rect)
+        elif event.type == pygame.MOUSEBUTTONDOWN:
+            if event.button == 1: # If the left mouse button is clicked
+                mouse_pos = event.pos # Get the mouse position
+                button1.check_click(mouse_pos)
 
-    next_cell = current_cell.check_neighbours()
-    if next_cell:
-        next_cell.visited = True
-        stack.append(current_cell)
-        #colors.append((min(color, 255), 10, 100))
-        #color += 1
-        remove_walls(current_cell, next_cell)
-        current_cell = next_cell
-    elif stack:
+    if button1.visible == False: # Check if the button was clicked
+        [cell.draw() for cell in grid_cells]
+        current_cell.visited = True
+        current_cell.draw_current_cell()
+
+        next_cell = current_cell.check_neighbours(grid_cells)
+        if next_cell:
+            next_cell.visited = True
+            stack.append(current_cell)
+            remove_walls(current_cell, next_cell)
+            current_cell = next_cell
+        elif stack:
             current_cell = stack.pop()
 
-    if (paths_removed < 15):
-        add_extra_paths(grid_cells)
-        paths_removed += 1
+        if (paths_removed < limit):
+            add_extra_paths(grid_cells)
+            paths_removed += 1
 
-    if current_cell == grid_cells[0]:
-        pygame.draw.rect(screen, pygame.Color('darkslategray'), (current_cell.x + 2, current_cell.y + 2, tile - 2, tile + 2))
-        player.draw(screen) # Drawing the player
-        enemy1.draw(screen)
-        enemy2.draw(screen)
-        enemy3.draw(screen)
+        if current_cell == grid_cells[0]:
+            pygame.draw.rect(screen, pygame.Color('darkslategray'), (current_cell.x + 2, current_cell.y + 2, tile - 2, tile + 2))
+            player.draw(screen) # Drawing the player
+            """ Not currently needed, will need for a later deliverable:
+            enemy1.draw(screen)
+            enemy2.draw(screen)
+            enemy3.draw(screen) """
 
     pygame.display.update() # Updates the display surface so anything drawn inside the loop is displayed to the player
     clock.tick(60)
