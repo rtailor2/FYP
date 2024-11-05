@@ -245,6 +245,32 @@ class Enemy2:
 cell = choice(grid_cells)
 enemy2 = Enemy2(cell.x, cell.y)
 
+class Enemy3:
+    def __init__(self, x, y):
+        self.x, self.y = x, y
+        self.enemy3_surf = pygame.image.load('Graphics/Enemies/Enemy 3/Idle (40x48).png').convert_alpha()
+        self.enemy3_surf = pygame.transform.scale(self.enemy3_surf, (32, 32))
+
+    def draw(self, screen):
+        screen.blit(self.enemy3_surf, (self.x * tile, self.y * tile))
+        #px, py = ((self.x * tile + tile // 2), (self.y * tile + tile // 2))
+        #player_rect = player_surf.get_rect(midleft = (80, 200))
+
+    def move(self, dx, dy, grid_cells):
+        # Calculation of the enemy 1's new position
+        new_x, new_y = self.x + dx, self.y + dy
+
+        # Checking if movement is within bounds
+        if not ((0 <= new_x < columns) and (0 <= new_y < rows)):
+                return # Ignore move
+
+        # Checking if the new cell has potentially blocked movement
+        current_cell = grid_cells[self.y * columns + self.x]
+        target_cell = grid_cells[new_y * columns + new_x]
+
+cell = choice(grid_cells)
+enemy3 = Enemy3(cell.x, cell.y)
+
 while True: # So the display surface remains open
 
     screen.fill(pygame.Color('darkslategray'))
@@ -293,6 +319,7 @@ while True: # So the display surface remains open
         player.draw(screen) # Drawing the player
         enemy1.draw(screen)
         enemy2.draw(screen)
+        enemy3.draw(screen)
 
     pygame.display.update() # Updates the display surface so anything drawn inside the loop is displayed to the player
     clock.tick(60)
