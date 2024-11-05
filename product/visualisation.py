@@ -167,13 +167,17 @@ class Player:
         self.player_surf = pygame.transform.scale(self.player_surf, (32, 32))
 
     def draw(self, screen):
-        screen.blit(self.player_surf, (self.x, self.y))
+        screen.blit(self.player_surf, (self.x * tile, self.y * tile))
         #px, py = ((self.x * tile + tile // 2), (self.y * tile + tile // 2))
         #player_rect = player_surf.get_rect(midleft = (80, 200))
 
     def move(self, dx, dy, grid_cells):
         # Calculation of the players new position
         new_x, new_y = self.x + dx, self.y + dy
+
+        # Checking if movement is within bounds
+        if not ((0 <= new_x < columns) and (0 <= new_y < rows)):
+                return # Ignore move
 
         # Checking if the new cell has potentially blocked movement
         current_cell = grid_cells[self.y * columns + self.x]
