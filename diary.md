@@ -1,5 +1,10 @@
 # Diary
 
+## Tuesday 5th of November (3:36:17 hours)
+What I did: Added button functionality, change to maze size. Added in users, adversaries.
+What I achieved since last entry: Small maze size availability, added in user.
+Next steps: Add more maze sizes.
+
 ## Monday 4th of November (1:05:39 hours)
 What I did: Isolated maze with removed lines for extra paths. Resolved merge conflicts.
 What I achieved since last entry: Isolated DFS maze with removed lines for extra paths.
