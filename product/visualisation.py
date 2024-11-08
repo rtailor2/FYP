@@ -267,14 +267,14 @@ enemy3 = Enemy3(cell.x, cell.y)
 class Button1:
     def __init__(self):
         self.button1_surf = pygame.image.load('Graphics/Levels/01.png').convert_alpha()
-        self.button1_surf = pygame.transform.scale(self.button1_surf, (100, 100))
+        self.button1_surf = pygame.transform.scale(self.button1_surf, (200, 200))
 
-        self.rect = self.button1_surf.get_rect(topleft=(200, 200)) # Set the top left position
+        self.rect = self.button1_surf.get_rect(topleft=(15, 221)) # Set the top left position
         self.visible = True
     
     def draw(self, screen):
         if self.visible:
-            screen.blit(self.button1_surf, (200, 200))
+            screen.blit(self.button1_surf, (15, 221))
 
     def check_click(self, mouse_pos):
         global small, res, width, height, tile, columns, rows, grid_cells, player, current_cell
@@ -282,6 +282,7 @@ class Button1:
         #Check if the mouse position is over the button
         if self.rect.collidepoint(mouse_pos):
             self.visible = False
+            button2.visible = False
             small = True
             print("Small size maze selected")
 
@@ -301,15 +302,56 @@ class Button1:
             return True
         return False
     
+class Button2:
+    def __init__(self):
+        self.button2_surf = pygame.image.load('Graphics/Levels/02.png').convert_alpha()
+        self.button2_surf = pygame.transform.scale(self.button2_surf, (200, 200))
+
+        self.rect = self.button2_surf.get_rect(topleft=(235, 221)) # Set the top left position
+        self.visible = True
+        
+    
+    def draw(self, screen):
+        if self.visible:
+            screen.blit(self.button2_surf, (235, 221))
+
+    def check_click(self, mouse_pos):
+        global medium, res, width, height, tile, columns, rows, grid_cells, player, current_cell
+
+        #Check if the mouse position is over the button
+        if self.rect.collidepoint(mouse_pos):
+            self.visible = False
+            button1.visible = False
+            medium = True
+            print("Medium size maze selected")
+
+            res = width, height = 641, 641
+            tile = 32
+            columns, rows = width // tile, height // tile
+
+            # Display surface - the window the player will see
+            screen = pygame.display.set_mode((res)) 
+            #generate_maze()
+            #maze_generated = True
+
+            grid_cells = [Cell(column, row) for row in range(rows) for column in range(columns)]
+            current_cell = grid_cells[0]
+            player = Player(current_cell.x, current_cell.y)
+
+            return True
+        return False
+    
 maze_generated = False # Boolean to check if the maze has been generated
 
 button1 = Button1()
+button2 = Button2()
 
 while True: # So the display surface remains open
 
     screen.fill(pygame.Color('darkslategray'))
 
     button1.draw(screen)
+    button2.draw(screen)
 
     if small == True:
         limit = 3
@@ -341,8 +383,9 @@ while True: # So the display surface remains open
             if event.button == 1: # If the left mouse button is clicked
                 mouse_pos = event.pos # Get the mouse position
                 button1.check_click(mouse_pos)
+                button2.check_click(mouse_pos)
 
-    if button1.visible == False: # Check if the button was clicked
+    if button1.visible == False or button2.visible == False: # Check if the button was clicked
         [cell.draw() for cell in grid_cells]
         current_cell.visited = True
         current_cell.draw_current_cell()
@@ -366,7 +409,7 @@ while True: # So the display surface remains open
             """ Not currently needed, will need for a later deliverable:
             enemy1.draw(screen)
             enemy2.draw(screen)
-            enemy3.draw(screen) """
+            enemy3.draw(screen)"""
 
     pygame.display.update() # Updates the display surface so anything drawn inside the loop is displayed to the player
     clock.tick(60)
