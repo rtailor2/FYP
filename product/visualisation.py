@@ -277,21 +277,26 @@ class Button1:
             screen.blit(self.button1_surf, (200, 200))
 
     def check_click(self, mouse_pos):
-        global small
+        global small, res, width, height, tile, columns, rows, grid_cells, player, current_cell
+
         #Check if the mouse position is over the button
         if self.rect.collidepoint(mouse_pos):
             self.visible = False
             small = True
             print("Small size maze selected")
 
-            res = width, height = 641, 641
-            tile = 16
+            res = width, height = 321, 321
+            tile = 32
             columns, rows = width // tile, height // tile
 
             # Display surface - the window the player will see
-            #screen = pygame.display.set_mode((res)) 
+            screen = pygame.display.set_mode((res)) 
             #generate_maze()
             #maze_generated = True
+
+            grid_cells = [Cell(column, row) for row in range(rows) for column in range(columns)]
+            current_cell = grid_cells[0]
+            player = Player(current_cell.x, current_cell.y)
 
             return True
         return False
