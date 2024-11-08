@@ -1,5 +1,10 @@
 # Diary
 
+## Friday 8th of November (1:35:16 hours)
+What I did: Added all three button functionality, small, medium and large maze sizes.
+What I achieved since last entry: Small, medium and large maze size availability.
+Next steps: Implement a graph search version of depth-first search and breadth-first search to reach a specific location in the maze.
+
 ## Tuesday 5th of November (3:36:17 hours)
 What I did: Added button functionality, change to maze size. Added in users, adversaries.
 What I achieved since last entry: Small maze size availability, added in user.
