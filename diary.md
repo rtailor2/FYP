@@ -1,5 +1,10 @@
 # Diary
 
+## Thursday 14th of November (4:01:42 hours)
+What I did: Merged into visualisation branch into main. Added in DFS and BFS options. Can select a user-picked location in the maze. Began implementation of depth-first search. Supervisor meeting.
+What I achieved since last entry: Second deliverable beginning. Added in DFS and BFS options that must be selected.
+Next steps: Implement a graph search version of depth-first search and breadth-first search.
+
 ## Friday 8th of November (1:35:16 hours)
 What I did: Added all three button functionality, small, medium and large maze sizes.
 What I achieved since last entry: Small, medium and large maze size availability.
