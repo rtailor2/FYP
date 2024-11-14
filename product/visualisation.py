@@ -83,6 +83,10 @@ class Cell:
             neighbours.append(left)
         return choice(neighbours) if neighbours else False
     
+    def highlight(self, color=pygame.Color('darkorange')):
+        x, y = self.x * tile, self.y * tile
+        pygame.draw.rect(screen, color, (x + 2, y + 2, tile - 4, tile - 4))
+
 def remove_walls(current, next):
     dx = current.x - next.x
     if dx == 1:
@@ -152,7 +156,6 @@ def add_extra_paths(grid_cells, extra_paths=10):
                 elif cell.x > neighbour.x: # If the neighbour is to the left
                     cell.walls["left"] = False
                     neighbour.walls["right"] = False
-
 
 grid_cells = [Cell(column, row) for row in range(rows) for column in range(columns)]
 current_cell = grid_cells[0]
@@ -431,11 +434,12 @@ while True: # So the display surface remains open
                 if 0 <= col < columns and 0 <= row < rows: # Click must be within the grid
                     selected_cell = grid_cells[row * columns + col]
                     selected_cell.visited = True # Setting the cell as visited
-                    print("Cell ({col}, {row}) selected")
+                    print("Cell " + str(col) + " " + str(row) + " selected")
 
                 button1.check_click(mouse_pos)
                 button2.check_click(mouse_pos)
                 button3.check_click(mouse_pos)
+                selected_cell.highlight()
 
     if button1.visible == False or button2.visible == False or button3.visible == False: # Check if the button was clicked
         [cell.draw() for cell in grid_cells]
