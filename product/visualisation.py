@@ -19,6 +19,10 @@ clock = pygame.time.Clock()
 small = False
 medium = False
 large = False
+dfs = False
+bfs = False
+
+font = pygame.font.SysFont("Arial", 50)
 
 limit = 0
 
@@ -104,7 +108,7 @@ def remove_walls(current, next):
         current.walls['bottom'] = False
         next.walls['top'] = False
 
-def generate_maze():
+""" def generate_maze():
     current_cell = grid_cells[0]
     stack = []
     break_count = 1
@@ -120,7 +124,7 @@ def generate_maze():
             current_cell = next_cell
         elif stack:
             current_cell = stack.pop()
-    return grid_cells
+    return grid_cells """
 
 def add_extra_paths(grid_cells, extra_paths=10):
     for x in range(extra_paths):
@@ -385,11 +389,40 @@ class Button3:
             return True
         return False
     
+class ButtonDFS:
+    def __init__(self):
+        self.buttonDFS_surf = font.render(" DFS ", True, 'white')
+
+        self.rect = self.buttonDFS_surf.get_rect(topleft=(10.25, 10.75)) # Set the top left position
+        
+        self.bg = (88, 169, 213)
+        self.visible = True
+    
+    def draw(self, screen):
+        if self.visible:
+            screen.blit(self.buttonDFS_surf, (10.25, 10.75))
+
+    def check_click(self, mouse_pos):
+        global dfs, res, width, height, tile, columns, rows, grid_cells, player, current_cell, selected_cell
+
+        #Check if the mouse position is over the button
+        if self.rect.collidepoint(mouse_pos):
+            self.visible = False
+            button1.visible = False
+            button2.visible = False
+            button3.visible = False
+            dfs = True
+            print("DFS selected")
+
+            return True
+        return False
+
 maze_generated = False # Boolean to check if the maze has been generated
 
 button1 = Button1()
 button2 = Button2()
 button3 = Button3()
+buttonDFS = ButtonDFS()
 
 while True: # So the display surface remains open
 
@@ -398,6 +431,7 @@ while True: # So the display surface remains open
     button1.draw(screen)
     button2.draw(screen)
     button3.draw(screen)
+    buttonDFS.draw(screen)
 
     if small == True:
         limit = 3
@@ -406,8 +440,8 @@ while True: # So the display surface remains open
     if large == True:
         limit = 30
 
-    if maze_generated:
-        [cell.draw() for cell in grid_cells]
+    """ if maze_generated:
+        [cell.draw() for cell in grid_cells] """
 
     # Event loop - to check for all the possible types of player input
     for event in pygame.event.get():
@@ -436,13 +470,14 @@ while True: # So the display surface remains open
                     selected_cell.visited = True # Setting the cell as visited
                     print("Cell " + str(col) + " " + str(row) + " selected")
 
-                if button1.visible:
+                if buttonDFS.visible:
                     button1.check_click(mouse_pos)
                     button2.check_click(mouse_pos)
                     button3.check_click(mouse_pos)
+                    buttonDFS.check_click(mouse_pos)
                 selected_cell.highlight()
 
-    if button1.visible == False or button2.visible == False or button3.visible == False: # Check if the button was clicked
+    if button1.visible == False and buttonDFS.visible == False: # Check if the button was clicked
         [cell.draw() for cell in grid_cells]
         current_cell.visited = True
         current_cell.draw_current_cell()
