@@ -436,9 +436,10 @@ while True: # So the display surface remains open
                     selected_cell.visited = True # Setting the cell as visited
                     print("Cell " + str(col) + " " + str(row) + " selected")
 
-                button1.check_click(mouse_pos)
-                button2.check_click(mouse_pos)
-                button3.check_click(mouse_pos)
+                if button1.visible:
+                    button1.check_click(mouse_pos)
+                    button2.check_click(mouse_pos)
+                    button3.check_click(mouse_pos)
                 selected_cell.highlight()
 
     if button1.visible == False or button2.visible == False or button3.visible == False: # Check if the button was clicked
