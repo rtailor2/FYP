@@ -467,5 +467,8 @@ while True: # So the display surface remains open
             enemy2.draw(screen)
             enemy3.draw(screen)"""
 
+        if selected_cell.highlight():
+            pygame.draw.rect(screen, pygame.Color('darkorange'), (selected_cell.x + 2, selected_cell.y + 2, tile - 4, tile + 4))
+
     pygame.display.update() # Updates the display surface so anything drawn inside the loop is displayed to the player
     clock.tick(60)
