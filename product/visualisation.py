@@ -411,8 +411,38 @@ class ButtonDFS:
             button1.visible = False
             button2.visible = False
             button3.visible = False
+            buttonBFS.visible = False
             dfs = True
             print("DFS selected")
+
+            return True
+        return False
+    
+class ButtonBFS:
+    def __init__(self):
+        self.buttonBFS_surf = font.render(" BFS ", True, 'white')
+
+        self.rect = self.buttonBFS_surf.get_rect(topleft=(10.25, 170.75)) # Set the top left position
+        
+        self.bg = (88, 169, 213)
+        self.visible = True
+    
+    def draw(self, screen):
+        if self.visible:
+            screen.blit(self.buttonBFS_surf, (10.25, 170.75))
+
+    def check_click(self, mouse_pos):
+        global dfs, res, width, height, tile, columns, rows, grid_cells, player, current_cell, selected_cell
+
+        #Check if the mouse position is over the button
+        if self.rect.collidepoint(mouse_pos):
+            self.visible = False
+            button1.visible = False
+            button2.visible = False
+            button3.visible = False
+            buttonDFS.visible = False
+            bfs = True
+            print("BFS selected")
 
             return True
         return False
@@ -423,6 +453,7 @@ button1 = Button1()
 button2 = Button2()
 button3 = Button3()
 buttonDFS = ButtonDFS()
+buttonBFS = ButtonBFS()
 
 while True: # So the display surface remains open
 
@@ -432,6 +463,7 @@ while True: # So the display surface remains open
     button2.draw(screen)
     button3.draw(screen)
     buttonDFS.draw(screen)
+    buttonBFS.draw(screen)
 
     if small == True:
         limit = 3
@@ -470,14 +502,15 @@ while True: # So the display surface remains open
                     selected_cell.visited = True # Setting the cell as visited
                     print("Cell " + str(col) + " " + str(row) + " selected")
 
-                if buttonDFS.visible:
+                if buttonDFS.visible and buttonBFS.visible:
                     button1.check_click(mouse_pos)
                     button2.check_click(mouse_pos)
                     button3.check_click(mouse_pos)
                     buttonDFS.check_click(mouse_pos)
+                    buttonBFS.check_click(mouse_pos)
                 selected_cell.highlight()
 
-    if button1.visible == False and buttonDFS.visible == False: # Check if the button was clicked
+    if button1.visible == False and buttonDFS.visible == False and buttonBFS.visible == False: # Check if the button was clicked
         [cell.draw() for cell in grid_cells]
         current_cell.visited = True
         current_cell.draw_current_cell()
