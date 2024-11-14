@@ -425,6 +425,14 @@ while True: # So the display surface remains open
         elif event.type == pygame.MOUSEBUTTONDOWN:
             if event.button == 1: # If the left mouse button is clicked
                 mouse_pos = event.pos # Get the mouse position
+                col = mouse_pos[0] // tile # Calculating the column based on x-position of mouse
+                row = mouse_pos[1] // tile # Calculating the row based on y-position
+
+                if 0 <= col < columns and 0 <= row < rows: # Click must be within the grid
+                    selected_cell = grid_cells[row * columns + col]
+                    selected_cell.visited = True # Setting the cell as visited
+                    print("Cell ({col}, {row}) selected")
+
                 button1.check_click(mouse_pos)
                 button2.check_click(mouse_pos)
                 button3.check_click(mouse_pos)
