@@ -1,5 +1,10 @@
 # Diary
 
+## Friday 29th of November (1:38:23 hours)
+What I did: Worked on implementing a graph search version of depth-first search and breadth-first search.
+What I achieved since last entry: N/A.
+Next steps: Continue to implement a graph search version of depth-first search and breadth-first search.
+
 ## Thursday 14th of November (4:01:42 hours)
 What I did: Merged into visualisation branch into main. Added in DFS and BFS options. Can select a user-picked location in the maze. Began implementation of depth-first search. Supervisor meeting.
 What I achieved since last entry: Second deliverable beginning. Added in DFS and BFS options that must be selected.
