@@ -1,5 +1,10 @@
 # Diary
 
+## Tuesday 3rd of December (2:01:28 hours)
+What I did: Worked on implementing a graph search version of depth-first search and breadth-first search.
+What I achieved since last entry: Implemented graph search version of depth-first search and breadth-first search with coloured path visualisation.
+Next steps: Bring back multi-agent adversaries, change the cost function in such a way that traversing some areas is more expensive than traversing other areas.
+
 ## Monday 2nd of December (2:09:41 hours)
 What I did: Worked on implementing a graph search version of depth-first search and breadth-first search.
 What I achieved since last entry: N/A.
