@@ -38,6 +38,7 @@ def select_cell(mouse_pos):
     x, y = mouse_pos[0] // tile, mouse_pos[1] // tile
     if 0 <= x < columns and 0 <= y < rows:
         selected_cell = grid_cells[y * columns + x]
+        selected_cell.highlight()
         print("Cell selected: " + str(selected_cell.x), str(selected_cell.y))
 
 class Cell:
@@ -198,7 +199,7 @@ class Player:
     def __init__(self, x, y):
         self.x, self.y = x, y
         self.player_surf = pygame.image.load('Graphics/Main Characters/Virtual Guy/Jump (32x32).png').convert_alpha()
-        self.player_surf = pygame.transform.scale(self.player_surf, (32, 32))
+        self.player_surf = pygame.transform.scale(self.player_surf, (30, 30))
         self.path = []
 
     def draw(self, screen):
@@ -281,7 +282,6 @@ class Enemy2:
         current_cell = grid_cells[self.y * columns + self.x]
         target_cell = grid_cells[new_y * columns + new_x]
 
-cell = choice(grid_cells)
 enemy2 = Enemy2(cell.x, cell.y)
 
 class Enemy3:
@@ -305,7 +305,6 @@ class Enemy3:
         current_cell = grid_cells[self.y * columns + self.x]
         target_cell = grid_cells[new_y * columns + new_x]
 
-cell = choice(grid_cells)
 enemy3 = Enemy3(cell.x, cell.y)
 
 class Button1:
@@ -440,7 +439,7 @@ class ButtonDFS:
             screen.blit(self.buttonDFS_surf, self.rect.topleft)
 
     def check_click(self, mouse_pos):
-        global dfs, search_path
+        global dfs, search_path, selected_cell
 
         #Check if the mouse position is over the button
         if self.rect.collidepoint(mouse_pos):
@@ -451,9 +450,11 @@ class ButtonDFS:
             buttonBFS.visible = False
             dfs = True
             start = grid_cells[0]
-            goal = grid_cells[-1]
+            goal = selected_cell
             search_path = dfs_search(grid_cells, start, goal)
             player.path = search_path
+            if search_path:
+                visualise_path(search_path)
             print("DFS selected")
 
             return True
@@ -465,6 +466,7 @@ def dfs_search(grid_cells, start, goal):
 
     while stack:
         current, path = stack.pop()
+
         if current == goal:
             return path # If the goal is reached, return the path
         
@@ -493,7 +495,7 @@ class ButtonBFS:
             screen.blit(self.buttonBFS_surf, self.rect.topleft)
 
     def check_click(self, mouse_pos):
-        global bfs, search_path
+        global bfs, search_path, selected_cell
 
         #Check if the mouse position is over the button
         if self.rect.collidepoint(mouse_pos):
@@ -504,9 +506,11 @@ class ButtonBFS:
             buttonDFS.visible = False
             bfs = True
             start = grid_cells[0]
-            goal = grid_cells[-1]
+            goal = selected_cell
             search_path = bfs_search(grid_cells, start, goal)
             player.path = search_path
+            if search_path:
+                visualise_path(search_path)
             print("BFS selected")
 
             return True
@@ -534,38 +538,48 @@ def bfs_search(grid_cells, start, goal):
 def get_neighbours(grid_cells, cell):
     neighbours = []
 
-    if not cell.walls['top']:
+    if not cell.walls["top"]:
         top = get_cell(grid_cells, cell.x, cell.y - 1)
         if top:
             neighbours.append(top)
-    if not cell.walls['right']:
+    if not cell.walls["right"]:
         right = get_cell(grid_cells, cell.x + 1, cell.y)
         if right:
             neighbours.append(right)
-    if not cell.walls['bottom']:
+    if not cell.walls["bottom"]:
         bottom = get_cell(grid_cells, cell.x, cell.y + 1)
         if bottom:
             neighbours.append(bottom)
-    if not cell.walls['left']:
+    if not cell.walls["left"]:
         left = get_cell(grid_cells, cell.x - 1, cell.y)
         if left:
             neighbours.append(left)
     return neighbours
 
 def visualise_path(path):
+    if not path:
+        print("No path.")
+        return
+    
     global player
     player.path = path
 
     for step in path:
         player.follow_path()
         draw_grid(grid_cells, player)
-        pygame.display.update()
-        clock.tick(15)
+        step.highlight(pygame.Color("darkorange"))
+        #pygame.display.update()
+        #pygame.time.delay(100)
 
 def draw_grid(grid_cells, player):
     for cell in grid_cells:
         cell.draw()
+
+    for step in player.path:
+        step.highlight(pygame.Color("darkorange"))
+
     player.draw(screen)
+    pygame.display.update()
 
 button1 = Button1()
 button2 = Button2()
@@ -589,9 +603,6 @@ while True: # So the display surface remains open
         limit = 15
     if large == True:
         limit = 30
-
-    """ if maze_generated:
-        [cell.draw() for cell in grid_cells] """
 
     # Event loop - to check for all the possible types of player input
     for event in pygame.event.get():
@@ -658,18 +669,21 @@ while True: # So the display surface remains open
                     player.follow_path()
                 else:
                     if dfs:
-                        search_path = dfs_search(grid_cells, grid_cells[0], grid_cells[-1])
+                        search_path = dfs_search(grid_cells, grid_cells[0], selected_cell)
                     elif bfs:
-                        search_path = bfs_search(grid_cells, grid_cells[0], grid_cells[-1])
+                        search_path = bfs_search(grid_cells, grid_cells[0], selected_cell)
                     visualise_path(search_path)
+        
+        #if current_cell == selected_cell:
+        draw_grid(grid_cells, player)
 
-            """ Not currently needed, will need for a later deliverable:
-            enemy1.draw(screen)
-            enemy2.draw(screen)
-            enemy3.draw(screen)"""
+            #""" Not currently needed, will need for a later deliverable:
+            #enemy1.draw(screen)
+            #enemy2.draw(screen)
+            #enemy3.draw(screen)"""
 
         if selected_cell.highlight():
             pygame.draw.rect(screen, pygame.Color('darkorange'), (selected_cell.x + 2, selected_cell.y + 2, tile - 4, tile + 4))
 
     pygame.display.update() # Updates the display surface so anything drawn inside the loop is displayed to the player
-    clock.tick(60)
+    clock.tick(30)
