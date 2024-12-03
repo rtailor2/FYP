@@ -1,5 +1,10 @@
 # Diary
 
+## Monday 2nd of December (2:09:41 hours)
+What I did: Worked on implementing a graph search version of depth-first search and breadth-first search.
+What I achieved since last entry: N/A.
+Next steps: Continue to implement a graph search version of depth-first search and breadth-first search.
+
 ## Friday 29th of November (1:38:23 hours)
 What I did: Worked on implementing a graph search version of depth-first search and breadth-first search.
 What I achieved since last entry: N/A.
