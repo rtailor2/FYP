@@ -5,10 +5,15 @@
 import pygame
 from random import choice, randrange
 from sys import exit
+from collections import deque
 
 res = width, height = 641, 641
 tile = 32
 columns, rows = width // tile, height // tile
+
+pygame.font.init()
+font = pygame.font.SysFont("Arial", 50)
+
 pygame.init() # Starts pygame and initiates all the subparts of pygame that are needed to create the game
 
 # Display surface - the window the player will see
@@ -22,9 +27,18 @@ large = False
 dfs = False
 bfs = False
 
-font = pygame.font.SysFont("Arial", 50)
+maze_generated = False
+search_path = []
 
-limit = 0
+selected_cell = None
+
+def select_cell(mouse_pos):
+    global selected_cell, grid_cells
+
+    x, y = mouse_pos[0] // tile, mouse_pos[1] // tile
+    if 0 <= x < columns and 0 <= y < rows:
+        selected_cell = grid_cells[y * columns + x]
+        print("Cell selected: " + str(selected_cell.x), str(selected_cell.y))
 
 class Cell:
     def __init__(self, x, y):
@@ -108,23 +122,36 @@ def remove_walls(current, next):
         current.walls['bottom'] = False
         next.walls['top'] = False
 
-""" def generate_maze():
-    current_cell = grid_cells[0]
+def generate_maze():
+    grid_cells = [Cell(column, row) for row in range(rows) for column in range(columns)]
+    current = grid_cells[0]
     stack = []
-    break_count = 1
+    current.visited = True
 
-    while break_count != len(grid_cells):
-        current_cell.visited = True
-        next_cell = current_cell.check_neighbours(grid_cells)
-        if next_cell:
-            next_cell.visited = True
-            break_count += 1
-            stack.append(current_cell)
-            remove_walls(current_cell, next_cell)
-            current_cell = next_cell
+    while True:
+        neighbours = [cell for cell in [
+            get_cell(grid_cells, current.x, current.y - 1), # Top
+            get_cell(grid_cells, current.x + 1, current.y), # Right
+            get_cell(grid_cells, current.x, current.y + 1), # Bottom
+            get_cell(grid_cells, current.x - 1, current.y) # Left
+        ] if cell and not cell.visited]
+
+        if neighbours:
+            next_cell = choice(neighbours)
+            remove_walls(current, next_cell)
+            stack.append(current)
+            current = next_cell
+            current.visited = True
         elif stack:
-            current_cell = stack.pop()
-    return grid_cells """
+            current = stack.pop()
+        else:
+            break
+    return grid_cells
+
+def get_cell(grid_cells, x, y):
+    if 0 <= x < columns and 0 <= y < rows:
+        return grid_cells[y * columns + x]
+    return None
 
 def add_extra_paths(grid_cells, extra_paths=10):
     for x in range(extra_paths):
@@ -161,7 +188,7 @@ def add_extra_paths(grid_cells, extra_paths=10):
                     cell.walls["left"] = False
                     neighbour.walls["right"] = False
 
-grid_cells = [Cell(column, row) for row in range(rows) for column in range(columns)]
+grid_cells = generate_maze()
 current_cell = grid_cells[0]
 stack = []
 paths_removed = 0
@@ -172,6 +199,7 @@ class Player:
         self.x, self.y = x, y
         self.player_surf = pygame.image.load('Graphics/Main Characters/Virtual Guy/Jump (32x32).png').convert_alpha()
         self.player_surf = pygame.transform.scale(self.player_surf, (32, 32))
+        self.path = []
 
     def draw(self, screen):
         screen.blit(self.player_surf, (self.x * tile, self.y * tile))
@@ -196,7 +224,16 @@ class Player:
             self.y = new_y
         elif dy == -1 and not current_cell.walls["top"]: # Moving up
             self.y = new_y
+
+    def follow_path(self):
+        if self.path:
+            next_cell = self.path[0]
+            
+            self.move(next_cell.x - self.x, next_cell.y - self.y, grid_cells)
         
+            if self.x == next_cell.x and self.y == next_cell.y:
+                self.path.pop(0)
+
 player = Player(current_cell.x, current_cell.y)
         
 class Enemy1:
@@ -400,10 +437,10 @@ class ButtonDFS:
     
     def draw(self, screen):
         if self.visible:
-            screen.blit(self.buttonDFS_surf, (10.25, 10.75))
+            screen.blit(self.buttonDFS_surf, self.rect.topleft)
 
     def check_click(self, mouse_pos):
-        global dfs, res, width, height, tile, columns, rows, grid_cells, player, current_cell, selected_cell
+        global dfs, search_path
 
         #Check if the mouse position is over the button
         if self.rect.collidepoint(mouse_pos):
@@ -413,11 +450,35 @@ class ButtonDFS:
             button3.visible = False
             buttonBFS.visible = False
             dfs = True
+            start = grid_cells[0]
+            goal = grid_cells[-1]
+            search_path = dfs_search(grid_cells, start, goal)
+            player.path = search_path
             print("DFS selected")
 
             return True
         return False
     
+def dfs_search(grid_cells, start, goal):
+    stack = [(start, [start])] # Stack the paths to be explored
+    visited = set() # A set to track the visited cells
+
+    while stack:
+        current, path = stack.pop()
+        if current == goal:
+            return path # If the goal is reached, return the path
+        
+        if current in visited:
+            continue # Skip visited cells
+
+        visited.add(current) 
+
+        for neighbour in get_neighbours(grid_cells, current):
+            if neighbour not in path and neighbour not in visited:
+                stack.append((neighbour, path + [neighbour]))
+
+    return [] # If no path is found, return an empty one
+
 class ButtonBFS:
     def __init__(self):
         self.buttonBFS_surf = font.render(" BFS ", True, 'white')
@@ -429,10 +490,10 @@ class ButtonBFS:
     
     def draw(self, screen):
         if self.visible:
-            screen.blit(self.buttonBFS_surf, (10.25, 170.75))
+            screen.blit(self.buttonBFS_surf, self.rect.topleft)
 
     def check_click(self, mouse_pos):
-        global dfs, res, width, height, tile, columns, rows, grid_cells, player, current_cell, selected_cell
+        global bfs, search_path
 
         #Check if the mouse position is over the button
         if self.rect.collidepoint(mouse_pos):
@@ -442,12 +503,69 @@ class ButtonBFS:
             button3.visible = False
             buttonDFS.visible = False
             bfs = True
+            start = grid_cells[0]
+            goal = grid_cells[-1]
+            search_path = bfs_search(grid_cells, start, goal)
+            player.path = search_path
             print("BFS selected")
 
             return True
         return False
 
-maze_generated = False # Boolean to check if the maze has been generated
+def bfs_search(grid_cells, start, goal):
+    queue = deque([(start, [start])])
+    visited = set()
+
+    while queue:
+        current, path = queue.popleft()
+        if current == goal:
+            return path
+        
+        if current in visited:
+            continue
+        visited.add(current)
+
+        for neighbour in get_neighbours(grid_cells, current):
+            if neighbour not in visited:
+                queue.append((neighbour, path + [neighbour]))
+
+    return []
+
+def get_neighbours(grid_cells, cell):
+    neighbours = []
+
+    if not cell.walls['top']:
+        top = get_cell(grid_cells, cell.x, cell.y - 1)
+        if top:
+            neighbours.append(top)
+    if not cell.walls['right']:
+        right = get_cell(grid_cells, cell.x + 1, cell.y)
+        if right:
+            neighbours.append(right)
+    if not cell.walls['bottom']:
+        bottom = get_cell(grid_cells, cell.x, cell.y + 1)
+        if bottom:
+            neighbours.append(bottom)
+    if not cell.walls['left']:
+        left = get_cell(grid_cells, cell.x - 1, cell.y)
+        if left:
+            neighbours.append(left)
+    return neighbours
+
+def visualise_path(path):
+    global player
+    player.path = path
+
+    for step in path:
+        player.follow_path()
+        draw_grid(grid_cells, player)
+        pygame.display.update()
+        clock.tick(15)
+
+def draw_grid(grid_cells, player):
+    for cell in grid_cells:
+        cell.draw()
+    player.draw(screen)
 
 button1 = Button1()
 button2 = Button2()
@@ -493,7 +611,9 @@ while True: # So the display surface remains open
 
         elif event.type == pygame.MOUSEBUTTONDOWN:
             if event.button == 1: # If the left mouse button is clicked
-                mouse_pos = event.pos # Get the mouse position
+                mouse_pos = pygame.mouse.get_pos()
+                select_cell(mouse_pos)
+                mouse_pos = event.pos
                 col = mouse_pos[0] // tile # Calculating the column based on x-position of mouse
                 row = mouse_pos[1] // tile # Calculating the row based on y-position
 
@@ -531,6 +651,18 @@ while True: # So the display surface remains open
         if current_cell == grid_cells[0]:
             pygame.draw.rect(screen, pygame.Color('darkslategray'), (current_cell.x + 2, current_cell.y + 2, tile - 2, tile + 2))
             player.draw(screen) # Drawing the player
+            start_cell = grid_cells[player.y * columns + player.x]
+
+            if dfs or bfs:
+                if player.path:
+                    player.follow_path()
+                else:
+                    if dfs:
+                        search_path = dfs_search(grid_cells, grid_cells[0], grid_cells[-1])
+                    elif bfs:
+                        search_path = bfs_search(grid_cells, grid_cells[0], grid_cells[-1])
+                    visualise_path(search_path)
+
             """ Not currently needed, will need for a later deliverable:
             enemy1.draw(screen)
             enemy2.draw(screen)
