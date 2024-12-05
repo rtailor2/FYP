@@ -241,7 +241,7 @@ class Enemy:
         self.enemy_surf = pygame.image.load(enemy_display).convert_alpha()
         self.enemy_surf = pygame.transform.scale(self.enemy_surf, (30, 30))
         self.last_move_time = 0 # The time of the last move (enemies moving too quickly)
-        self.move_delay = 300 # Delay in milliseconds
+        self.move_delay = 000 # Delay in milliseconds
 
     def draw(self, screen):
         screen.blit(self.enemy_surf, (self.x * tile, self.y * tile))
@@ -252,17 +252,18 @@ class Enemy:
         if current_time - self.last_move_time >= self.move_delay:
             directions = [] # The list of possible directions the enemy can move in (either up, right, down, left)
 
-            if self.y > 0 and not grid_cells[self.y * columns + self.x].walls["top"]: # Up
-                directions.append((0, -1))
+            if self.y * columns + self.x < len(grid_cells): # So the list index is not out of range
+                if self.y > 0 and not grid_cells[self.y * columns + self.x].walls["top"]: # Up
+                    directions.append((0, -1))
 
-            if self.x < columns - 1 and not grid_cells[self.y * columns + self.x].walls["right"]: # Right
-                directions.append((1, 0))
+                if self.x < columns - 1 and not grid_cells[self.y * columns + self.x].walls["right"]: # Right
+                    directions.append((1, 0))
 
-            if self.y < rows - 1 and not grid_cells[self.y * columns + self.x].walls["bottom"]: # Down
-                directions.append((0, 1))
+                if self.y < rows - 1 and not grid_cells[self.y * columns + self.x].walls["bottom"]: # Down
+                    directions.append((0, 1))
 
-            if self.x > 0 and not grid_cells[self.y * columns + self.x].walls["left"]: # Left
-                directions.append((-1, 0))
+                if self.x > 0 and not grid_cells[self.y * columns + self.x].walls["left"]: # Left
+                    directions.append((-1, 0))
 
             # Choose a random direction for the enemy to move in
             if directions:
@@ -271,6 +272,14 @@ class Enemy:
                 self.y += dy
 
             self.last_move_time = current_time
+
+def random_cell(grid_cells, count, excluded_cells):
+    selected_cells = set() # Set so each cell is unique
+    while len(selected_cells) < count: # Loop until number of unique cells matches the count
+        cell = choice(grid_cells) # Pick a random cell
+        if cell not in excluded_cells and cell not in selected_cells: # If the cell is not one enemies should avoid and is not already a cell an enemy could spawn on
+            selected_cells.add(cell)
+    return list(selected_cells) # Return selected cells as a list
 
 class Button1:
     def __init__(self):
@@ -547,9 +556,13 @@ buttonBFS = ButtonBFS()
 
 cell = choice(grid_cells)
 
-enemy1 = Enemy(cell.x, cell.y, 'Graphics/Enemies/Enemy 1/Idle (36x30).png')
-enemy2 = Enemy(cell.x, cell.y, 'Graphics/Enemies/Enemy 2/Idle-Run (44x30).png')
-enemy3 = Enemy(cell.x, cell.y, 'Graphics/Enemies/Enemy 3/Idle (40x48).png')
+excluded_cells = {grid_cells[0]} # {} creates a set with the selected cell
+enemy_count = 3
+enemy_cells = random_cell(grid_cells, enemy_count, excluded_cells) 
+
+enemy1 = Enemy(enemy_cells[0].x, enemy_cells[0].y, 'Graphics/Enemies/Enemy 1/Idle (36x30).png')
+enemy2 = Enemy(enemy_cells[1].x, enemy_cells[1].y, 'Graphics/Enemies/Enemy 2/Idle-Run (44x30).png')
+enemy3 = Enemy(enemy_cells[2].x, enemy_cells[2].y, 'Graphics/Enemies/Enemy 3/Idle (40x48).png')
 
 while True: # So the display surface remains open
 
@@ -636,18 +649,17 @@ while True: # So the display surface remains open
             
             pygame.draw.rect(screen, pygame.Color('darkslategray'), (current_cell.x + 2, current_cell.y + 2, tile - 2, tile + 2))
             
-            player.draw(screen) # Drawing the player
-            
             enemy1.draw(screen)
             enemy2.draw(screen)
             enemy3.draw(screen)
+
+            player.draw(screen) # Drawing the player
             
             enemy1.move(grid_cells)
             enemy2.move(grid_cells)
             enemy3.move(grid_cells)
-            start_cell = grid_cells[player.y * columns + player.x]
 
-            
+            start_cell = grid_cells[player.y * columns + player.x]
         
         draw_grid(grid_cells, player)
 
@@ -655,4 +667,4 @@ while True: # So the display surface remains open
             pygame.draw.rect(screen, pygame.Color('coral2'), (selected_cell.x + 2, selected_cell.y + 2, tile - 4, tile + 4))
 
     pygame.display.update() # Updates the display surface so anything drawn inside the loop is displayed to the player
-    clock.tick(30)
+    clock.tick(20)
