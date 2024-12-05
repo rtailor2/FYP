@@ -1,5 +1,10 @@
 # Diary
 
+## Wednesday 4th of December (1:33:26 hours)
+What I did: Implemented multi-agent adversaries and combined classes.
+What I achieved since last entry: Implemented enemies and have random movement.
+Next steps: Change the cost function in such a way that traversing some areas is more expensive than traversing other areas.
+
 ## Tuesday 3rd of December (2:01:28 hours)
 What I did: Worked on implementing a graph search version of depth-first search and breadth-first search.
 What I achieved since last entry: Implemented graph search version of depth-first search and breadth-first search with coloured path visualisation.
