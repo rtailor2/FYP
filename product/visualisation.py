@@ -223,6 +223,7 @@ class Player:
         self.player_surf = pygame.image.load('Graphics/Main Characters/Virtual Guy/Jump (32x32).png').convert_alpha()
         self.player_surf = pygame.transform.scale(self.player_surf, (30, 30))
         self.path = []
+        self.last_direction = None
 
     def draw(self, screen):
         screen.blit(self.player_surf, (self.x * tile, self.y * tile))
@@ -241,12 +242,17 @@ class Player:
 
         if dx == 1 and not current_cell.walls["right"]: # Moving right
             self.x = new_x
+            self.last_direction = "right"
         elif dx == -1 and not current_cell.walls["left"]: # Moving left
             self.x = new_x
+            self.last_direction = "left"
         elif dy == 1 and not current_cell.walls["bottom"]: # Moving down
             self.y = new_y
+            self.last_direction = None
         elif dy == -1 and not current_cell.walls["top"]: # Moving up
             self.y = new_y
+            self.last_direction = None
+
 
     def follow_path(self):
         if self.path:
@@ -266,6 +272,7 @@ class Enemy:
         self.enemy_surf = pygame.transform.scale(self.enemy_surf, (30, 30))
         self.last_move_time = 0 # The time of the last move (enemies moving too quickly)
         self.move_delay = 100 # Delay in milliseconds
+        self.direction = None # Last movement direction of the player
 
     def draw(self, screen):
         screen.blit(self.enemy_surf, (self.x * tile, self.y * tile))
@@ -276,7 +283,9 @@ class Enemy:
         if current_time - self.last_move_time >= self.move_delay:
             directions = [] # The list of possible directions the enemy can move in (either up, right, down, left)
 
-            if self.y * columns + self.x < len(grid_cells): # So the list index is not out of range
+            self.direction = player.last_direction 
+
+            if 0 <= self.x < columns and 0 <= self.y < rows: # So the list index is not out of range
                 if self.y > 0 and not grid_cells[self.y * columns + self.x].walls["top"]: # Up
                     directions.append((0, -1))
 
@@ -289,8 +298,12 @@ class Enemy:
                 if self.x > 0 and not grid_cells[self.y * columns + self.x].walls["left"]: # Left
                     directions.append((-1, 0))
 
+            if self.direction == "left" and self.x > 0 and not grid_cells[self.y * columns + self.x].walls["left"]: # If player moves left, enemy will move left if they are in the scenario to do so
+                self.x -= 1
+            elif self.direction == "right" and self.x < columns - 1 and not grid_cells[self.y * columns + self.x].walls["right"]: # If player moves right, enemy will move right if they are in the scenario to do so
+                self.x += 1
             # Choose a random direction for the enemy to move in
-            if directions:
+            elif directions:
                 dx, dy = random.choice(directions)
                 self.x += dx
                 self.y += dy
@@ -558,18 +571,25 @@ def visualise_path(path):
     global player
     player.path = path
 
+    draw_grid(grid_cells, player, [enemy1, enemy2, enemy3])
+
     for step in path:
         player.follow_path()
-        draw_grid(grid_cells, player)
         step.highlight(pygame.Color("coral3"))
+        draw_grid(grid_cells, player, [enemy1, enemy2, enemy3])
 
-def draw_grid(grid_cells, player):
+def draw_grid(grid_cells, player, enemies):
     for cell in grid_cells:
         cell.draw()
 
     for step in player.path:
         step.highlight(pygame.Color("coral3"))
 
+    # Drawing enemies and player after the path has been drawn for correct layering
+    for enemy in enemies:
+        enemy.draw(screen)
+
+    player.draw(screen)
     pygame.display.update()
 
 def euclidean_distance(x1, y1, x2, y2):
@@ -730,7 +750,7 @@ while True: # So the display surface remains open
 
             start_cell = grid_cells[player.y * columns + player.x]
         
-        draw_grid(grid_cells, player)
+            draw_grid(grid_cells, player, [enemy1, enemy2, enemy3])
 
         if selected_cell.highlight():
             pygame.draw.rect(screen, pygame.Color('coral2'), (selected_cell.x + 2, selected_cell.y + 2, tile - 4, tile + 4))
