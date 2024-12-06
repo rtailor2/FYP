@@ -2,6 +2,7 @@
 ## [1] Coder Space, “Python Maze Generator. Depth-First Search,” YouTube, May 05, 2022. https://www.youtube.com/watch?v=Ez7U6jU0q5k (accessed Oct. 26, 2024).
 ## [2] C. Code, “The Ultimate Introduction to Pygame,” www.youtube.com, Jul. 11, 2021. https://www.youtube.com/watch?v=AY9MnQ4x3zk (accessed Oct. 16, 2024).
 
+import math
 import random
 import pygame
 from random import choice, randrange
@@ -14,6 +15,7 @@ columns, rows = width // tile, height // tile
 
 pygame.font.init()
 font = pygame.font.SysFont("Arial", 50)
+font_cell = pygame.font.SysFont("Arial", 15)
 
 pygame.init() # Starts pygame and initiates all the subparts of pygame that are needed to create the game
 
@@ -48,6 +50,7 @@ class Cell:
         self.walls = {'top': True, 'right': True, 'bottom': True, 'left': True}
         self.visited = False
         self.thickness = 4
+        self.cost = 0 # This is the default cost of traversing to a cell
 
     def draw_current_cell(self):
         x, y = self.x * tile, self.y * tile
@@ -64,6 +67,11 @@ class Cell:
             pygame.draw.line(screen, pygame.Color('green'), (x + tile, y + tile), (x, y + tile), self.thickness)
         if self.walls['left']:
             pygame.draw.line(screen, pygame.Color('green'), (x, y + tile), (x, y), self.thickness)
+
+        # for cell in grid_cells:
+        #     x, y = cell.x * tile, cell.y * tile
+        #     cost_display = font_cell.render(str(int(cell.cost)), True, pygame.Color('white'))
+        #     screen.blit(cost_display, (x + tile // 4, y + tile // 4))
 
     def get_rects(self):
         rects = []
@@ -103,6 +111,22 @@ class Cell:
     def highlight(self, color=pygame.Color('coral2')):
         x, y = self.x * tile, self.y * tile
         pygame.draw.rect(screen, color, (x + 2, y + 2, tile - 4, tile - 4))
+
+    def set_cost(self, enemies):
+        # Setting the cost of the cell based on its proximity to enemies. If a cell is closer to an enemy, it has a higher cost.
+        max_distance = math.sqrt(columns ** 2 + rows ** 2) # Setting the maximum possible distance in the grid for an enemy to be
+        self.cost = 0 # Default cost of a cell
+        
+        for enemy in enemies:
+            distance = euclidean_distance(self.x, self.y, enemy.x, enemy.y)
+            if distance < tile: # If the distance is not out of bounds and within the tile distance
+                self.cost += (max_distance - distance) / max_distance * 100 # Normalise and scale the cost
+
+    # def draw_costs(grid_cells, font):
+    #     for cell in grid_cells:
+    #         x, y = cell.x * tile, cell.y * tile
+    #         cost_display = font.render(str(int(cell.cost)), True, pygame.Color('white'))
+    #         screen.blit(cost_display, (x + tile // 4, y + tile // 4))
 
 def remove_walls(current, next):
     dx = current.x - next.x
@@ -241,7 +265,7 @@ class Enemy:
         self.enemy_surf = pygame.image.load(enemy_display).convert_alpha()
         self.enemy_surf = pygame.transform.scale(self.enemy_surf, (30, 30))
         self.last_move_time = 0 # The time of the last move (enemies moving too quickly)
-        self.move_delay = 000 # Delay in milliseconds
+        self.move_delay = 100 # Delay in milliseconds
 
     def draw(self, screen):
         screen.blit(self.enemy_surf, (self.x * tile, self.y * tile))
@@ -431,11 +455,11 @@ class ButtonDFS:
         return False
     
 def dfs_search(grid_cells, start, goal):
-    stack = [(start, [start])] # Stack the paths to be explored
+    stack = [(0, start, [start])] # Stack the paths to be explored. (Priority, current cell, path)
     visited = set() # A set to track the visited cells
 
     while stack:
-        current, path = stack.pop()
+        _, current, path = stack.pop()
 
         if current == goal:
             return path # If the goal is reached, return the path
@@ -447,7 +471,7 @@ def dfs_search(grid_cells, start, goal):
 
         for neighbour in get_neighbours(grid_cells, current):
             if neighbour not in path and neighbour not in visited:
-                stack.append((neighbour, path + [neighbour]))
+                stack.append((0, neighbour, path + [neighbour]))
 
     return [] # If no path is found, return an empty one
 
@@ -547,6 +571,44 @@ def draw_grid(grid_cells, player):
         step.highlight(pygame.Color("coral3"))
 
     pygame.display.update()
+
+def euclidean_distance(x1, y1, x2, y2):
+    return math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2)
+
+# def avoid_enemies(player, enemies, grid_cells):
+#     best_move = None
+#     max_distance = -1
+
+#     for enemy in enemies:
+#         for dx, dy in [(-1, 0), (1, 0), (0, -1), (0, 1)]: # Checking all four directions
+#             new_x, new_y = player.x + dx, player.y + dy
+
+#             # So the player remains within the grid
+#             if not ((0 <= new_x < columns) and (0 <= new_y < rows)):
+#                 continue
+
+#             current_distance = euclidean_distance(new_x, new_y, enemy.x, enemy.y)
+
+#             # Checking if the move increases the distance from the enemy
+#             if current_distance > max_distance:
+#                 # Checking if the new cell has potentially blocked movement
+#                 current_cell = grid_cells[new_y * columns + new_x]
+#                 target_cell = grid_cells[new_y * columns + new_x]
+
+#                 if dx == 1 and not current_cell.walls["right"]: # Moving right
+#                     best_move = (dx, dy)
+#                 elif dx == -1 and not current_cell.walls["left"]: # Moving left
+#                     best_move = (dx, dy)
+#                 elif dy == 1 and not current_cell.walls["bottom"]: # Moving down
+#                     best_move = (dx, dy)
+#                 elif dy == -1 and not current_cell.walls["top"]: # Moving up
+#                     best_move = (dx, dy)
+
+#                 max_distance = current_distance # Updating the max distance
+
+#     # Performing the best move
+#     if best_move:
+#         player.move(best_move[0], best_move[1], grid_cells)
 
 button1 = Button1()
 button2 = Button2()
@@ -655,6 +717,13 @@ while True: # So the display surface remains open
 
             player.draw(screen) # Drawing the player
             
+            # avoid_enemies(player, [enemy1, enemy2, enemy3], grid_cells)
+
+            enemies = [enemy1, enemy2, enemy3]
+
+            for cell in grid_cells:
+                cell.set_cost(enemies)
+
             enemy1.move(grid_cells)
             enemy2.move(grid_cells)
             enemy3.move(grid_cells)
