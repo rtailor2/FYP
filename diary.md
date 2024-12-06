@@ -1,5 +1,10 @@
 # Diary
 
+## Thursday 5th of December (1:05:18 hours)
+What I did: Began to change the cost function in such a way that traversing some areas is more expensive than traversing other areas. Tried using eucleadian distance to calculate distance between enemies and player.
+What I achieved since last entry: Used eucleadian distance to calculate distance between enemies and player.
+Next steps: Change the cost function in such a way that traversing some areas is more expensive than traversing other areas.
+
 ## Wednesday 4th of December (1:33:26 hours)
 What I did: Implemented multi-agent adversaries and combined classes.
 What I achieved since last entry: Implemented enemies and have random movement.
