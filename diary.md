@@ -1,5 +1,10 @@
 # Diary
 
+## Friday 6th of December (1:46:24 hours)
+What I did: Changed the cost function in such a way that traversing some areas is more expensive than traversing other areas. Displayed cost function.
+What I achieved since last entry: Implemented and displayed cost function.
+Next steps: Implement Uniform-Cost Search.
+
 ## Thursday 5th of December (1:05:18 hours)
 What I did: Began to change the cost function in such a way that traversing some areas is more expensive than traversing other areas. Tried using eucleadian distance to calculate distance between enemies and player.
 What I achieved since last entry: Used eucleadian distance to calculate distance between enemies and player.
