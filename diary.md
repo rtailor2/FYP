@@ -1,5 +1,10 @@
 # Diary
 
+## Saturday 7th of December (3:14:47 hours)
+What I did: Implemented Uniform-Cost Search. Changed enemy logic. Made presentation. Rehearsed presentation. Played around with enemy movements yet failed to make a commit-worthy change.
+What I achieved since last entry: Uniform-Cost Search implementation. Made presentation.
+Next steps: Fix UCS UI issues and implement intelligent enemy movements.
+
 ## Friday 6th of December (1:46:24 hours)
 What I did: Changed the cost function in such a way that traversing some areas is more expensive than traversing other areas. Displayed cost function.
 What I achieved since last entry: Implemented and displayed cost function.
