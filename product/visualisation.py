@@ -2,12 +2,14 @@
 ## [1] Coder Space, “Python Maze Generator. Depth-First Search,” YouTube, May 05, 2022. https://www.youtube.com/watch?v=Ez7U6jU0q5k (accessed Oct. 26, 2024).
 ## [2] C. Code, “The Ultimate Introduction to Pygame,” www.youtube.com, Jul. 11, 2021. https://www.youtube.com/watch?v=AY9MnQ4x3zk (accessed Oct. 16, 2024).
 
+import heapq
 import math
 import random
 import pygame
 from random import choice, randrange
 from sys import exit
 from collections import deque
+from queue import PriorityQueue
 
 res = width, height = 641, 641
 tile = 32
@@ -29,6 +31,7 @@ medium = False
 large = False
 dfs = False
 bfs = False
+ucs = False
 
 maze_generated = False
 search_path = []
@@ -68,10 +71,10 @@ class Cell:
         if self.walls['left']:
             pygame.draw.line(screen, pygame.Color('green'), (x, y + tile), (x, y), self.thickness)
 
-        # for cell in grid_cells:
-        #     x, y = cell.x * tile, cell.y * tile
-        #     cost_display = font_cell.render(str(int(cell.cost)), True, pygame.Color('white'))
-        #     screen.blit(cost_display, (x + tile // 4, y + tile // 4))
+        for cell in grid_cells:
+            x, y = cell.x * tile, cell.y * tile
+            cost_display = font_cell.render(str(int(cell.cost)), True, pygame.Color('white'))
+            screen.blit(cost_display, (x + tile // 4, y + tile // 4))
 
     def get_rects(self):
         rects = []
@@ -121,12 +124,10 @@ class Cell:
             distance = euclidean_distance(self.x, self.y, enemy.x, enemy.y)
             if distance < tile: # If the distance is not out of bounds and within the tile distance
                 self.cost += (max_distance - distance) / max_distance * 100 # Normalise and scale the cost
-
-    # def draw_costs(grid_cells, font):
-    #     for cell in grid_cells:
-    #         x, y = cell.x * tile, cell.y * tile
-    #         cost_display = font.render(str(int(cell.cost)), True, pygame.Color('white'))
-    #         screen.blit(cost_display, (x + tile // 4, y + tile // 4))
+                
+    def __lt__(self, other):
+        # No ordering method has been defined for the Cell class which would allow comparison of Cell objects (needed for Uniform-Cost Search).
+        return self.cost < other.cost
 
 def remove_walls(current, next):
     dx = current.x - next.x
@@ -271,7 +272,7 @@ class Enemy:
         self.enemy_surf = pygame.image.load(enemy_display).convert_alpha()
         self.enemy_surf = pygame.transform.scale(self.enemy_surf, (30, 30))
         self.last_move_time = 0 # The time of the last move (enemies moving too quickly)
-        self.move_delay = 100 # Delay in milliseconds
+        self.move_delay = 500 # Delay in milliseconds
         self.direction = None # Last movement direction of the player
 
     def draw(self, screen):
@@ -286,24 +287,21 @@ class Enemy:
             self.direction = player.last_direction 
 
             if 0 <= self.x < columns and 0 <= self.y < rows: # So the list index is not out of range
+                    # Choose a random direction for the enemy to move in
+                
                 if self.y > 0 and not grid_cells[self.y * columns + self.x].walls["top"]: # Up
                     directions.append((0, -1))
 
-                if self.x < columns - 1 and not grid_cells[self.y * columns + self.x].walls["right"]: # Right
+                elif self.x < columns - 1 and not grid_cells[self.y * columns + self.x].walls["right"]: # Right
                     directions.append((1, 0))
 
-                if self.y < rows - 1 and not grid_cells[self.y * columns + self.x].walls["bottom"]: # Down
+                elif self.y < rows - 1 and not grid_cells[self.y * columns + self.x].walls["bottom"]: # Down
                     directions.append((0, 1))
 
-                if self.x > 0 and not grid_cells[self.y * columns + self.x].walls["left"]: # Left
+                elif self.x > 0 and not grid_cells[self.y * columns + self.x].walls["left"]: # Left
                     directions.append((-1, 0))
-
-            if self.direction == "left" and self.x > 0 and not grid_cells[self.y * columns + self.x].walls["left"]: # If player moves left, enemy will move left if they are in the scenario to do so
-                self.x -= 1
-            elif self.direction == "right" and self.x < columns - 1 and not grid_cells[self.y * columns + self.x].walls["right"]: # If player moves right, enemy will move right if they are in the scenario to do so
-                self.x += 1
-            # Choose a random direction for the enemy to move in
-            elif directions:
+            
+            if directions:
                 dx, dy = random.choice(directions)
                 self.x += dx
                 self.y += dy
@@ -455,6 +453,7 @@ class ButtonDFS:
             button2.visible = False
             button3.visible = False
             buttonBFS.visible = False
+            buttonUCS.visible = False
             dfs = True
             start = grid_cells[0]
             goal = selected_cell
@@ -492,7 +491,7 @@ class ButtonBFS:
     def __init__(self):
         self.buttonBFS_surf = font.render(" BFS ", True, 'white')
 
-        self.rect = self.buttonBFS_surf.get_rect(topleft=(10.25, 170.75)) # Set the top left position
+        self.rect = self.buttonBFS_surf.get_rect(topleft=(10.25, 60)) # Set the top left position
         
         self.bg = (88, 169, 213)
         self.visible = True
@@ -511,6 +510,7 @@ class ButtonBFS:
             button2.visible = False
             button3.visible = False
             buttonDFS.visible = False
+            buttonUCS.visible = False
             bfs = True
             start = grid_cells[0]
             goal = selected_cell
@@ -542,6 +542,75 @@ def bfs_search(grid_cells, start, goal):
 
     return []
 
+class ButtonUCS:
+    def __init__(self):
+        self.buttonUCS_surf = font.render(" UNIFORM-COST SEARCH ", True, 'white')
+
+        self.rect = self.buttonUCS_surf.get_rect(topleft=(10.25, 110.75)) # Set the top left position
+        
+        self.bg = (88, 169, 213)
+        self.visible = True
+    
+    def draw(self, screen):
+        if self.visible:
+            screen.blit(self.buttonUCS_surf, self.rect.topleft)
+
+    def check_click(self, mouse_pos):
+        global ucs, search_path, selected_cell
+
+        #Check if the mouse position is over the button
+        if self.rect.collidepoint(mouse_pos):
+            self.visible = False
+            button1.visible = False
+            button2.visible = False
+            button3.visible = False
+            buttonBFS.visible = False
+            buttonDFS.visible = False
+            ucs = True
+            start = grid_cells[0]
+            goal = selected_cell
+            search_path = ucs_search(grid_cells, start, goal)
+            player.path = search_path
+            if search_path:
+                visualise_path(search_path)
+            print("UCS selected")
+
+            return True
+        return False
+    
+def ucs_search(grid_cells, start, goal):
+    # Min-heap to store nodes which are sorted by cost
+    open_list = []
+    heapq.heappush(open_list, (0, start)) # Beginning with a cost of 0. (cost, cell)
+
+    came_from = {} # To track the path
+    cost_so_far = {start: 0} # Dictionary to store the costs of reaching each cell
+
+    while open_list:
+        # Pop the cell with the lowest cost
+        current_cost, current_cell = heapq.heappop(open_list)
+
+        if current_cell == goal:
+            path = []
+
+            while current_cell in came_from:
+                path.append(current_cell)
+                current_cell = came_from[current_cell]
+            path.append(start)
+            path.reverse()
+            return path # If the goal is reached, return the path
+
+        for neighbour in get_neighbours(grid_cells, current_cell):
+            new_cost = current_cost + neighbour.cost # Adding the cost of moving to the neighbour
+            
+            if neighbour not in cost_so_far or new_cost < cost_so_far[neighbour]:
+                cost_so_far[neighbour] = new_cost
+                priority = new_cost
+                heapq.heappush(open_list, (priority, neighbour))
+                came_from[neighbour] = current_cell
+
+    return [] # If no path is found, return an empty one
+
 def get_neighbours(grid_cells, cell):
     neighbours = []
 
@@ -561,6 +630,7 @@ def get_neighbours(grid_cells, cell):
         left = get_cell(grid_cells, cell.x - 1, cell.y)
         if left:
             neighbours.append(left)
+            
     return neighbours
 
 def visualise_path(path):
@@ -584,10 +654,6 @@ def draw_grid(grid_cells, player, enemies):
 
     for step in player.path:
         step.highlight(pygame.Color("coral3"))
-
-    # Drawing enemies and player after the path has been drawn for correct layering
-    for enemy in enemies:
-        enemy.draw(screen)
 
     player.draw(screen)
     pygame.display.update()
@@ -635,12 +701,12 @@ button2 = Button2()
 button3 = Button3()
 buttonDFS = ButtonDFS()
 buttonBFS = ButtonBFS()
+buttonUCS = ButtonUCS()
 
 cell = choice(grid_cells)
 
 excluded_cells = {grid_cells[0]} # {} creates a set with the selected cell
-enemy_count = 3
-enemy_cells = random_cell(grid_cells, enemy_count, excluded_cells) 
+enemy_cells = random_cell(grid_cells, 3, excluded_cells) 
 
 enemy1 = Enemy(enemy_cells[0].x, enemy_cells[0].y, 'Graphics/Enemies/Enemy 1/Idle (36x30).png')
 enemy2 = Enemy(enemy_cells[1].x, enemy_cells[1].y, 'Graphics/Enemies/Enemy 2/Idle-Run (44x30).png')
@@ -655,6 +721,7 @@ while True: # So the display surface remains open
     button3.draw(screen)
     buttonDFS.draw(screen)
     buttonBFS.draw(screen)
+    buttonUCS.draw(screen)
 
     if small == True:
         limit = 3
@@ -698,9 +765,10 @@ while True: # So the display surface remains open
                     button3.check_click(mouse_pos)
                     buttonDFS.check_click(mouse_pos)
                     buttonBFS.check_click(mouse_pos)
+                    buttonUCS.check_click(mouse_pos)
                 selected_cell.highlight()
 
-    if button1.visible == False and buttonDFS.visible == False and buttonBFS.visible == False: # Check if the button was clicked
+    if button1.visible == False and buttonDFS.visible == False and buttonBFS.visible == False and buttonUCS.visible == False: # Check if the button was clicked
         [cell.draw() for cell in grid_cells]
         current_cell.visited = True
         current_cell.draw_current_cell()
@@ -719,7 +787,7 @@ while True: # So the display surface remains open
             paths_removed += 1
 
         if current_cell == grid_cells[0]:
-            if dfs or bfs:
+            if dfs or bfs or ucs:
                 if player.path:
                     player.follow_path()
                 else:
@@ -727,13 +795,15 @@ while True: # So the display surface remains open
                         search_path = dfs_search(grid_cells, grid_cells[0], selected_cell)
                     elif bfs:
                         search_path = bfs_search(grid_cells, grid_cells[0], selected_cell)
+                    elif ucs:
+                        search_path = ucs_search(grid_cells, grid_cells[0], selected_cell)
                     visualise_path(search_path)
             
             pygame.draw.rect(screen, pygame.Color('darkslategray'), (current_cell.x + 2, current_cell.y + 2, tile - 2, tile + 2))
             
-            enemy1.draw(screen)
-            enemy2.draw(screen)
-            enemy3.draw(screen)
+            for enemy in [enemy1, enemy2, enemy3]:
+                enemy.draw(screen)
+                enemy.move(grid_cells)
 
             player.draw(screen) # Drawing the player
             
@@ -743,10 +813,6 @@ while True: # So the display surface remains open
 
             for cell in grid_cells:
                 cell.set_cost(enemies)
-
-            enemy1.move(grid_cells)
-            enemy2.move(grid_cells)
-            enemy3.move(grid_cells)
 
             start_cell = grid_cells[player.y * columns + player.x]
         
