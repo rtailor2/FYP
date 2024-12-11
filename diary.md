@@ -1,5 +1,10 @@
 # Diary
 
+## Tuesday 10th of December (3:05:05 hours)
+What I did: Worked on the report.
+What I achieved since last entry: Continue working on report.
+Next steps: Finish report.
+
 ## Saturday 7th of December (3:14:47 hours)
 What I did: Implemented Uniform-Cost Search. Changed enemy logic. Made presentation. Rehearsed presentation. Played around with enemy movements yet failed to make a commit-worthy change.
 What I achieved since last entry: Uniform-Cost Search implementation. Made presentation.
