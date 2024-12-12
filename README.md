@@ -19,7 +19,7 @@ This project explores how agents navigate changing environments that they must a
    `python3 -m pip install -U pygame --user`
 
 ## Video Assistance
-https://youtu.be/hUGbEnVs8kU
+https://youtu.be/TBZYu0pyn34
 
 ## Usage
 To start the application, run:
