@@ -1,5 +1,10 @@
 # Diary
 
+## Wednesday 11th of December (5:46:17 hours)
+What I did: Presentation preparation and run-throughs with friend. Updates made to presentation. Working on UML and report.
+What I achieved since last entry: Confidence with presentation.
+Next steps: Finish report.
+
 ## Tuesday 10th of December (3:05:05 hours)
 What I did: Worked on the report.
 What I achieved since last entry: Continue working on report.
