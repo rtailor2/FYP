@@ -1,5 +1,12 @@
 # Diary
 
+## Monday 20th of January (1:35:48 hours)
+What I did: Re-familiarised myself with my project. Updated outdated imports. Begun implementing a stopwatch.
+Next steps: Implement the stopwatch.
+
+## Friday 13th of December (2 hours)
+What I did: Gave the presentation and asked questions to others.
+
 ## Thursday 12th of December (9:16:14 hours)
 What I did: Presentation preparation. Completion of report and video.
 What I achieved since last entry: Completion of report and video.
