@@ -2,10 +2,7 @@
 ## [1] Coder Space, “Python Maze Generator. Depth-First Search,” YouTube, May 05, 2022. https://www.youtube.com/watch?v=Ez7U6jU0q5k (accessed Oct. 26, 2024).
 ## [2] C. Code, “The Ultimate Introduction to Pygame,” www.youtube.com, Jul. 11, 2021. https://www.youtube.com/watch?v=AY9MnQ4x3zk (accessed Oct. 16, 2024).
 
-import heapq
-import math
-import random
-import pygame
+import heapq, math, random, pygame, time
 from random import choice, randrange
 from sys import exit
 from collections import deque
@@ -25,6 +22,11 @@ pygame.init() # Starts pygame and initiates all the subparts of pygame that are 
 screen = pygame.display.set_mode((res)) 
 pygame.display.set_caption('Maze Game') # Set the name of the maze game
 clock = pygame.time.Clock()
+
+# Timer variables
+start_time = None # The stopwatch has not started yet
+elapsed_time = 0 # To keep track of the time
+end_time = None # Logs the time when the traversal is finished
 
 small = False
 medium = False
@@ -71,10 +73,11 @@ class Cell:
         if self.walls['left']:
             pygame.draw.line(screen, pygame.Color('green'), (x, y + tile), (x, y), self.thickness)
 
-        for cell in grid_cells:
-            x, y = cell.x * tile, cell.y * tile
-            cost_display = font_cell.render(str(int(cell.cost)), True, pygame.Color('white'))
-            screen.blit(cost_display, (x + tile // 4, y + tile // 4))
+        # if ucs:
+        #     for cell in grid_cells:
+        #         x, y = cell.x * tile, cell.y * tile
+        #         cost_display = font_cell.render(str(int(cell.cost)), True, pygame.Color('white'))
+        #         screen.blit(cost_display, (x + tile // 4, y + tile // 4))
 
     def get_rects(self):
         rects = []
@@ -230,7 +233,7 @@ class Player:
         screen.blit(self.player_surf, (self.x * tile, self.y * tile))
 
     def move(self, dx, dy, grid_cells):
-        # Calculation of the players new position
+        # Calculation of the player's new position
         new_x, new_y = self.x + dx, self.y + dy
 
         # Checking if movement is within bounds
@@ -254,15 +257,14 @@ class Player:
             self.y = new_y
             self.last_direction = None
 
-
     def follow_path(self):
-        if self.path:
-            next_cell = self.path[0]
+        if self.path: # Checks if there is a path
+            next_cell = self.path[0] # Gets the next cell to move to
             
-            self.move(next_cell.x - self.x, next_cell.y - self.y, grid_cells)
+            self.move(next_cell.x - self.x, next_cell.y - self.y, grid_cells) # Move the player by calculating the difference in x and y
         
-            if self.x == next_cell.x and self.y == next_cell.y:
-                self.path.pop(0)
+            if self.x == next_cell.x and self.y == next_cell.y: # Check if the player reached the next cell
+                self.path.pop(0) # Remove the cell from the list as it doesn't need to be moved to anymore
 
 player = Player(current_cell.x, current_cell.y)
         
@@ -363,7 +365,6 @@ class Button2:
         self.rect = self.button2_surf.get_rect(topleft=(220.5, 221)) # Set the top left position
         self.visible = True
         
-    
     def draw(self, screen):
         if self.visible:
             screen.blit(self.button2_surf, (220.5, 221))
@@ -661,6 +662,10 @@ def draw_grid(grid_cells, player, enemies):
 def euclidean_distance(x1, y1, x2, y2):
     return math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2)
 
+def draw_timer(screen, elapsed_time):
+    timer_text = font.render(f"Time: {elapsed_time:.5f}s", True, pygame.Color('white'))
+    screen.blit(timer_text, (10, 10)) # Draw the timer in the top-left corner
+
 # def avoid_enemies(player, enemies, grid_cells):
 #     best_move = None
 #     max_distance = -1
@@ -722,6 +727,21 @@ while True: # So the display surface remains open
     buttonDFS.draw(screen)
     buttonBFS.draw(screen)
     buttonUCS.draw(screen)
+    draw_timer(screen, elapsed_time)
+
+    if start_time is not None: # If the timer has started
+        elapsed_time = time.time() - start_time # Update the timer
+
+        if not player.path: # If the player has finished traversing
+            end_time = time.time()
+            elapsed_time = end_time - start_time # Update the timer
+            if bfs:
+                print("BFS: " + str(elapsed_time))
+            elif dfs:
+                print("DFS: " + str(elapsed_time))
+            elif ucs:
+                print("UCS: " + str(elapsed_time))
+            start_time = None
 
     if small == True:
         limit = 3
@@ -789,6 +809,7 @@ while True: # So the display surface remains open
         if current_cell == grid_cells[0]:
             if dfs or bfs or ucs:
                 if player.path:
+                    start_time = time.time() # Start the timer
                     player.follow_path()
                 else:
                     if dfs:
@@ -822,4 +843,4 @@ while True: # So the display surface remains open
             pygame.draw.rect(screen, pygame.Color('coral2'), (selected_cell.x + 2, selected_cell.y + 2, tile - 4, tile + 4))
 
     pygame.display.update() # Updates the display surface so anything drawn inside the loop is displayed to the player
-    clock.tick(20)
+    clock.tick(60)
