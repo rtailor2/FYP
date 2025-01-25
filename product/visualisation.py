@@ -38,6 +38,8 @@ ucs = False
 maze_generated = False
 search_path = []
 
+results = []
+
 selected_cell = None
 
 def select_cell(mouse_pos):
@@ -732,17 +734,6 @@ while True: # So the display surface remains open
     if start_time is not None: # If the timer has started
         elapsed_time = time.time() - start_time # Update the timer
 
-        if not player.path: # If the player has finished traversing
-            end_time = time.time()
-            elapsed_time = end_time - start_time # Update the timer
-            if bfs:
-                print("BFS: " + str(elapsed_time))
-            elif dfs:
-                print("DFS: " + str(elapsed_time))
-            elif ucs:
-                print("UCS: " + str(elapsed_time))
-            start_time = None
-
     if small == True:
         limit = 3
     if medium == True:
@@ -777,7 +768,6 @@ while True: # So the display surface remains open
                 if 0 <= col < columns and 0 <= row < rows: # Click must be within the grid
                     selected_cell = grid_cells[row * columns + col]
                     selected_cell.visited = True # Setting the cell as visited
-                    print("Cell " + str(col) + " " + str(row) + " selected")
 
                 if buttonDFS.visible and buttonBFS.visible:
                     button1.check_click(mouse_pos)
@@ -809,17 +799,26 @@ while True: # So the display surface remains open
         if current_cell == grid_cells[0]:
             if dfs or bfs or ucs:
                 if player.path:
-                    start_time = time.time() # Start the timer
                     player.follow_path()
                 else:
+                    start_time = time.time() # Start the timer
                     if dfs:
                         search_path = dfs_search(grid_cells, grid_cells[0], selected_cell)
+                        algo_time = time.time() - start_time
+                        results.append([["DFS", len(search_path), f"{algo_time:.5f}s"]])
                     elif bfs:
                         search_path = bfs_search(grid_cells, grid_cells[0], selected_cell)
+                        algo_time = time.time() - start_time
+                        results.append([["BFS", len(search_path), f"{algo_time:.5f}s"]])
                     elif ucs:
                         search_path = ucs_search(grid_cells, grid_cells[0], selected_cell)
+                        algo_time = time.time() - start_time
+                        results.append([["UCS", len(search_path), f"{algo_time:.5f}s"]])
+
                     visualise_path(search_path)
-            
+                    print(results[0])
+                    
+
             pygame.draw.rect(screen, pygame.Color('darkslategray'), (current_cell.x + 2, current_cell.y + 2, tile - 2, tile + 2))
             
             for enemy in [enemy1, enemy2, enemy3]:
