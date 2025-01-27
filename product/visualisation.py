@@ -34,6 +34,7 @@ large = False
 dfs = False
 bfs = False
 ucs = False
+aStar = False
 
 maze_generated = False
 search_path = []
@@ -466,6 +467,7 @@ class ButtonDFS:
             button3.visible = False
             buttonBFS.visible = False
             buttonUCS.visible = False
+            buttonAStar.visible = False
             dfs = True
             start = grid_cells[0]
             goal = selected_cell
@@ -523,6 +525,7 @@ class ButtonBFS:
             button3.visible = False
             buttonDFS.visible = False
             buttonUCS.visible = False
+            buttonAStar.visible = False
             bfs = True
             start = grid_cells[0]
             goal = selected_cell
@@ -578,6 +581,7 @@ class ButtonUCS:
             button3.visible = False
             buttonBFS.visible = False
             buttonDFS.visible = False
+            buttonAStar.visible = False
             ucs = True
             start = grid_cells[0]
             goal = selected_cell
@@ -622,6 +626,108 @@ def ucs_search(grid_cells, start, goal):
                 came_from[neighbour] = current_cell
 
     return [] # If no path is found, return an empty one
+
+class ButtonAStar:
+    def __init__(self):
+        self.buttonAStar_surf = font.render(" A* ", True, 'white')
+
+        self.rect = self.buttonAStar_surf.get_rect(topleft=(10.25, 160)) # Set the top left position
+        
+        self.bg = (88, 169, 213)
+        self.visible = True
+    
+    def draw(self, screen):
+        if self.visible:
+            screen.blit(self.buttonAStar_surf, self.rect.topleft)
+
+    def check_click(self, mouse_pos):
+        global aStar, search_path, selected_cell
+
+        #Check if the mouse position is over the button
+        if self.rect.collidepoint(mouse_pos):
+            self.visible = False
+            button1.visible = False
+            button2.visible = False
+            button3.visible = False
+            buttonBFS.visible = False
+            buttonDFS.visible = False
+            buttonUCS.visible = False
+            aStar = True
+
+            corners = [grid_cells[0], #Top left
+               grid_cells[columns-1], # Top right
+               grid_cells[-1], # Bottom right
+               grid_cells[-columns], # Bottom left
+               grid_cells[0] # Returning to the top left
+            ]
+            start = grid_cells[0]
+
+            goal = selected_cell
+            search_path = aStar_search(grid_cells, start, corners)
+            player.path = search_path
+            
+            if search_path:
+                visualise_path(search_path)
+            print("A* selected")
+
+            return True
+        return False
+    
+def aStar_search(grid_cells, start, corners):
+    # Heuristic of the Manhattan distance
+    heuristic = lambda cell, goal: abs(cell.x - goal.x) + abs(cell.y - goal.y) # Lambda is so we can substitute those expressions in later. Abs gets the positive value only
+
+    path = []
+    current_start = start
+
+    for corner in corners:
+        # Priority queue
+        open_list = []
+        heapq.heappush(open_list, (0, current_start, [])) # Beginning with a cost of 0. (f_score (cost so far), cell, path, remaining corners)
+
+        came_from = {} # To track the path
+        cost_so_far = {current_start: 0} # Dictionary to store the costs of reaching each cell
+
+    while open_list:
+        # Pop the cell with the lowest cost
+        _, current_cell, current_path = heapq.heappop(open_list)
+        current_path = current_path + [current_cell]
+
+        if current_cell == corner:
+            path += current_path[1:] # Append the path to this corner while skipping duplicates
+            current_start = corner # Update the start to the corner
+            break
+
+        # Visit the neighbouring cells
+        for neighbour in get_neighbours(grid_cells, current_cell):
+            new_cost = cost_so_far[current_cell] + 1 # The cost to move to a neighbour
+            
+            if neighbour not in cost_so_far or new_cost < cost_so_far[neighbour]:
+                cost_so_far[neighbour] = new_cost
+
+                f_score = new_cost + heuristic(neighbour, corner)
+                heapq.heappush(open_list, (f_score, neighbour, current_path))
+                came_from[neighbour] = current_cell
+
+    return path
+
+def visualise_aStar():
+    global selected_cell, grid_cells
+
+    corners = [grid_cells[0], #Top left
+               grid_cells[columns-1], # Top right
+               grid_cells[-1], # Bottom right
+               grid_cells[-columns], # Bottom left
+               grid_cells[0] # Returning to the top left
+    ]
+
+    start = grid_cells[0] # Start at the top left corner
+    path = aStar_search(grid_cells, start, corners)
+
+    if path:
+        visualise_path(path)
+    else:
+        print("No path found!")
 
 def get_neighbours(grid_cells, cell):
     neighbours = []
@@ -683,6 +789,7 @@ button3 = Button3()
 buttonDFS = ButtonDFS()
 buttonBFS = ButtonBFS()
 buttonUCS = ButtonUCS()
+buttonAStar = ButtonAStar()
 
 cell = choice(grid_cells)
 
@@ -692,6 +799,13 @@ enemy_cells = random_cell(grid_cells, 3, excluded_cells)
 enemy1 = Enemy(enemy_cells[0].x, enemy_cells[0].y, 'Graphics/Enemies/Enemy 1/Idle (36x30).png')
 enemy2 = Enemy(enemy_cells[1].x, enemy_cells[1].y, 'Graphics/Enemies/Enemy 2/Idle-Run (44x30).png')
 enemy3 = Enemy(enemy_cells[2].x, enemy_cells[2].y, 'Graphics/Enemies/Enemy 3/Idle (40x48).png')
+
+corners = [grid_cells[0], #Top left
+               grid_cells[columns-1], # Top right
+               grid_cells[-1], # Bottom right
+               grid_cells[-columns], # Bottom left
+               grid_cells[0] # Returning to the top left
+]
 
 while True: # So the display surface remains open
 
@@ -703,6 +817,7 @@ while True: # So the display surface remains open
     buttonDFS.draw(screen)
     buttonBFS.draw(screen)
     buttonUCS.draw(screen)
+    buttonAStar.draw(screen)
     draw_timer(screen, elapsed_time)
 
     enemies = [enemy1, enemy2, enemy3]
@@ -752,9 +867,10 @@ while True: # So the display surface remains open
                     buttonDFS.check_click(mouse_pos)
                     buttonBFS.check_click(mouse_pos)
                     buttonUCS.check_click(mouse_pos)
+                    buttonAStar.check_click(mouse_pos)
                 selected_cell.highlight()
 
-    if button1.visible == False and buttonDFS.visible == False and buttonBFS.visible == False and buttonUCS.visible == False: # Check if the button was clicked
+    if button1.visible == False and buttonDFS.visible == False and buttonBFS.visible == False and buttonUCS.visible == False and buttonAStar.visible == False: # Check if the button was clicked
         [cell.draw() for cell in grid_cells]
         current_cell.visited = True
         current_cell.draw_current_cell()
@@ -773,7 +889,7 @@ while True: # So the display surface remains open
             paths_removed += 1
 
         if current_cell == grid_cells[0]:
-            if dfs or bfs or ucs:
+            if dfs or bfs or ucs or aStar:
                 if player.path:
                     player.follow_path() # Update the player position
 
@@ -797,7 +913,10 @@ while True: # So the display surface remains open
                         search_path = ucs_search(grid_cells, grid_cells[0], selected_cell)
                         algo_time = time.time() - start_time
                         results.append([["UCS", len(search_path), f"{algo_time:.5f}s"]])
-
+                    elif aStar:
+                        search_path = aStar_search(grid_cells, grid_cells[0], corners)
+                        algo_time = time.time() - start_time
+                        results.append([["A*", len(search_path), f"{algo_time:.5f}s"]])
                     visualise_path(search_path)
                     print(results[0])
 
