@@ -1,4 +1,8 @@
 # Diary
+## 20 Jan - 26 Jan
+What I did: Implemented a stopwatch and a log for the results.
+What I achieved since the previous week: Stopwatch implementation. Log implementation.
+Next steps: Maze generation for multiple experiments.
 
 ## Monday 20th of January (1:35:48 hours)
 What I did: Re-familiarised myself with my project. Updated outdated imports. Begun implementing a stopwatch.
