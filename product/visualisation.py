@@ -272,12 +272,14 @@ player = Player(current_cell.x, current_cell.y)
         
 class Enemy:
     def __init__(self, x, y, enemy_display):
-        self.x, self.y = x, y
+        #self.x, self.y = x, y
+        self.x = max(0, min(x, columns - 1))
+        self.y = max(0, min(y, rows - 1))
         self.enemy_surf = pygame.image.load(enemy_display).convert_alpha()
         self.enemy_surf = pygame.transform.scale(self.enemy_surf, (30, 30))
         self.last_move_time = 0 # The time of the last move (enemies moving too quickly)
-        self.move_delay = 500 # Delay in milliseconds
-        self.direction = None # Last movement direction of the player
+        self.move_delay = 000 # Delay in milliseconds
+        self.path = [] # A path for the enemy to follow
 
     def draw(self, screen):
         screen.blit(self.enemy_surf, (self.x * tile, self.y * tile))
@@ -286,31 +288,38 @@ class Enemy:
         current_time = pygame.time.get_ticks()
 
         if current_time - self.last_move_time >= self.move_delay:
-            directions = [] # The list of possible directions the enemy can move in (either up, right, down, left)
-
-            self.direction = player.last_direction 
-
             if 0 <= self.x < columns and 0 <= self.y < rows: # So the list index is not out of range
-                    # Choose a random direction for the enemy to move in
                 
-                if self.y > 0 and not grid_cells[self.y * columns + self.x].walls["top"]: # Up
-                    directions.append((0, -1))
-
-                elif self.x < columns - 1 and not grid_cells[self.y * columns + self.x].walls["right"]: # Right
-                    directions.append((1, 0))
-
-                elif self.y < rows - 1 and not grid_cells[self.y * columns + self.x].walls["bottom"]: # Down
-                    directions.append((0, 1))
-
-                elif self.x > 0 and not grid_cells[self.y * columns + self.x].walls["left"]: # Left
-                    directions.append((-1, 0))
-            
-            if directions:
-                dx, dy = random.choice(directions)
-                self.x += dx
-                self.y += dy
+                # Try to follow the enemy path if there is one
+                if self.path:
+                    next_cell = self.path.pop(0)
+                    self.x, self.y = next_cell.x, next_cell.y
 
             self.last_move_time = current_time
+
+    def calculate_path(self, grid_cells, player):
+        if not (0 <= self.x < columns and 0 <= self.y < rows):
+            return
+        start = grid_cells[self.y * columns + self.x]
+        goal = grid_cells[player.y * columns + player.x]
+        if bfs:
+            self.path = bfs_search(grid_cells, start, goal)
+        elif dfs:
+            self.path = dfs_search(grid_cells, start, goal)
+        elif ucs:
+            self.path = ucs_search(grid_cells, start, goal)
+
+def update_enemy_paths(enemies, grid_cells, player):
+    for enemy in enemies:
+        enemy.calculate_path(grid_cells, player) # The player is the target
+
+def resolve_collisions(enemies):
+    busy_cells = set() # Making a set to log enemy cells so there's no collisions
+    for enemy in enemies:
+        if (enemy.x, enemy.y) in busy_cells:
+            enemy.path = [] # Recalculate the path of the enemy
+        else:
+            busy_cells.add((enemy.x, enemy.y))
 
 def random_cell(grid_cells, count, excluded_cells):
     selected_cells = set() # Set so each cell is unique
@@ -668,41 +677,6 @@ def draw_timer(screen, elapsed_time):
     timer_text = font.render(f"Time: {elapsed_time:.5f}s", True, pygame.Color('white'))
     screen.blit(timer_text, (10, 10)) # Draw the timer in the top-left corner
 
-# def avoid_enemies(player, enemies, grid_cells):
-#     best_move = None
-#     max_distance = -1
-
-#     for enemy in enemies:
-#         for dx, dy in [(-1, 0), (1, 0), (0, -1), (0, 1)]: # Checking all four directions
-#             new_x, new_y = player.x + dx, player.y + dy
-
-#             # So the player remains within the grid
-#             if not ((0 <= new_x < columns) and (0 <= new_y < rows)):
-#                 continue
-
-#             current_distance = euclidean_distance(new_x, new_y, enemy.x, enemy.y)
-
-#             # Checking if the move increases the distance from the enemy
-#             if current_distance > max_distance:
-#                 # Checking if the new cell has potentially blocked movement
-#                 current_cell = grid_cells[new_y * columns + new_x]
-#                 target_cell = grid_cells[new_y * columns + new_x]
-
-#                 if dx == 1 and not current_cell.walls["right"]: # Moving right
-#                     best_move = (dx, dy)
-#                 elif dx == -1 and not current_cell.walls["left"]: # Moving left
-#                     best_move = (dx, dy)
-#                 elif dy == 1 and not current_cell.walls["bottom"]: # Moving down
-#                     best_move = (dx, dy)
-#                 elif dy == -1 and not current_cell.walls["top"]: # Moving up
-#                     best_move = (dx, dy)
-
-#                 max_distance = current_distance # Updating the max distance
-
-#     # Performing the best move
-#     if best_move:
-#         player.move(best_move[0], best_move[1], grid_cells)
-
 button1 = Button1()
 button2 = Button2()
 button3 = Button3()
@@ -730,6 +704,8 @@ while True: # So the display surface remains open
     buttonBFS.draw(screen)
     buttonUCS.draw(screen)
     draw_timer(screen, elapsed_time)
+
+    enemies = [enemy1, enemy2, enemy3]
 
     if start_time is not None: # If the timer has started
         elapsed_time = time.time() - start_time # Update the timer
@@ -799,7 +775,14 @@ while True: # So the display surface remains open
         if current_cell == grid_cells[0]:
             if dfs or bfs or ucs:
                 if player.path:
-                    player.follow_path()
+                    player.follow_path() # Update the player position
+
+                    for enemy in enemies:
+                        enemy.move(grid_cells) # Update the enemy positions
+
+                    update_enemy_paths(enemies, grid_cells, player) # Update enemy paths if needed
+                    resolve_collisions(enemies) # Resolve collisions if needed
+                                    
                 else:
                     start_time = time.time() # Start the timer
                     if dfs:
@@ -817,7 +800,6 @@ while True: # So the display surface remains open
 
                     visualise_path(search_path)
                     print(results[0])
-                    
 
             pygame.draw.rect(screen, pygame.Color('darkslategray'), (current_cell.x + 2, current_cell.y + 2, tile - 2, tile + 2))
             
@@ -826,10 +808,6 @@ while True: # So the display surface remains open
                 enemy.move(grid_cells)
 
             player.draw(screen) # Drawing the player
-            
-            # avoid_enemies(player, [enemy1, enemy2, enemy3], grid_cells)
-
-            enemies = [enemy1, enemy2, enemy3]
 
             for cell in grid_cells:
                 cell.set_cost(enemies)
