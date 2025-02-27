@@ -2,7 +2,7 @@
 ## [1] Coder Space, “Python Maze Generator. Depth-First Search,” YouTube, May 05, 2022. https://www.youtube.com/watch?v=Ez7U6jU0q5k (accessed Oct. 26, 2024).
 ## [2] C. Code, “The Ultimate Introduction to Pygame,” www.youtube.com, Jul. 11, 2021. https://www.youtube.com/watch?v=AY9MnQ4x3zk (accessed Oct. 16, 2024).
 
-import heapq, math, random, pygame, time
+import heapq, math, pygame, time
 from random import choice, randrange
 from sys import exit
 from collections import deque
@@ -654,75 +654,130 @@ class ButtonAStar:
             buttonUCS.visible = False
             aStar = True
 
-            corners = [grid_cells[0], #Top left
-               grid_cells[columns-1], # Top right
-               grid_cells[-1], # Bottom right
-               grid_cells[-columns], # Bottom left
-               grid_cells[0] # Returning to the top left
-            ]
-            start = grid_cells[0]
-
-            goal = selected_cell
-            search_path = aStar_search(grid_cells, start, corners)
-            player.path = search_path
-            
-            if search_path:
-                visualise_path(search_path)
             print("A* selected")
+            visualise_aStar()
 
             return True
         return False
     
-def aStar_search(grid_cells, start, corners):
-    # Heuristic of the Manhattan distance
-    heuristic = lambda cell, goal: abs(cell.x - goal.x) + abs(cell.y - goal.y) # Lambda is so we can substitute those expressions in later. Abs gets the positive value only
+def reconstruct_path(came_from, current_state): # came_from -> dictionary mapping each state to the previous state. current_state -> goal state
+    # Reconstructing the path from the start state to the current state. The state is (current_cell, visited_corners).
 
     path = []
-    current_start = start
+    while current_state is not None:
+        cell, _ = current_state
+        path.append(cell)
+        current_state = came_from.get(current_state)
+    path.reverse()
+    
+    return path # Returning Cell objects representing the path from start to goal
 
-    for corner in corners:
-        # Priority queue
-        open_list = []
-        heapq.heappush(open_list, (0, current_start, [])) # Beginning with a cost of 0. (f_score (cost so far), cell, path, remaining corners)
+def astar_corners_search(grid_cells, start_cell, corners, heuristic): # heurisitc -> function that estimates the remaining cost. Takes (current_cell, visited, corners).
+    # A* algorithm which finds the shortest path touching all corners. Each state = tuple (current_cell, visited_corners). visited_corners is a frozenset of corner cells which have been reached.
+    
+    # Initilaising the start state. If the starting cell is a corner, then it will be marked as visited.
+    start_visited = frozenset([start_cell]) if start_cell in corners else frozenset()
+    start_state = (start_cell, start_visited)
+    
+    # Min-heap for open states (priority, state)
+    open_list = []
+    heapq.heappush(open_list, (0, start_state)) # Beginning with a cost of 0.
+    
+    came_from = {start_state: None} # To track the path
+    cost_so_far = {start_state: 0} # Dictionary to store the costs of reaching each cell
 
-        came_from = {} # To track the path
-        cost_so_far = {current_start: 0} # Dictionary to store the costs of reaching each cell
+    # If all corners have been visited, the goal is reached
+    goal_visited = frozenset(corners)
 
     while open_list:
         # Pop the cell with the lowest cost
-        _, current_cell, current_path = heapq.heappop(open_list)
-        current_path = current_path + [current_cell]
+        current_priority, current_state = heapq.heappop(open_list)
+        current_cell, visited = current_state
 
-        if current_cell == corner:
-            path += current_path[1:] # Append the path to this corner while skipping duplicates
-            current_start = corner # Update the start to the corner
-            break
+        # If all corners are visited, reconstruct the path
+        if visited == goal_visited:
+            return reconstruct_path(came_from, current_state)
 
         # Visit the neighbouring cells
         for neighbour in get_neighbours(grid_cells, current_cell):
-            new_cost = cost_so_far[current_cell] + 1 # The cost to move to a neighbour
+            new_cost = cost_so_far[current_state] + 1 # The cost to move to a neighbour
             
-            if neighbour not in cost_so_far or new_cost < cost_so_far[neighbour]:
-                cost_so_far[neighbour] = new_cost
+            # If the neighbour is in a corner then add it to the visited set
+            if neighbour in corners:
+                new_visited = visited.union({neighbour})
+            else:
+                new_visited = visited
 
-                f_score = new_cost + heuristic(neighbour, corner)
-                heapq.heappush(open_list, (f_score, neighbour, current_path))
-                came_from[neighbour] = current_cell
+            next_state = (neighbour, new_visited)
 
-    return path
+            # If this is a new state OR a cheaper path to it has been found, update it
+            if next_state not in cost_so_far or new_cost < cost_so_far[next_state]:
+                cost_so_far[next_state] = new_cost
+
+                # The priority is cost_so_far + heuristic estimate of the remaining cost
+                priority = new_cost + heuristic(neighbour, new_visited, corners)
+                heapq.heappush(open_list, (priority, next_state))
+                came_from[next_state] = current_state
+
+    return [] # If no path was found
+
+def heuristic_manhattan(current_cell, visited, corners): # visited -> A frozenset of corners which have already been visited
+    # Calculating the greedy Manhattan heuristic between corners. This is an admissible and consistent heuristic as each move costs 1. Estimates the remaining cost as the sum of the Manhattan distances from the current cell to the nearest unvisited corner.
+
+    # List which corners have not been visited
+    unvisited = [corner for corner in corners if corner not in visited]
+    if not unvisited:
+        return 0
+    
+    total_distance = 0
+    current = current_cell
+    remaining = unvisited.copy()
+
+    while remaining: # Select the closest unvisited corner, add its Manhattan distance and repeat it
+        distances = [(abs(current.x - corner.x) + abs(current.y - corner.y), corner) for corner in remaining]
+        d, closest = min(distances, key = lambda x: x[0])
+        total_distance += d
+        current = closest
+        remaining.remove(closest)
+
+    return total_distance # A number representing the estimated remaining cost
+
+def heuristic_euclidean(current_cell, visited, corners):
+   # Calculating the greedy Euclidean heuristic between corners. This is an admissible heuristic as it ever overestimates the true cost for axis-aligned moves. Estimates the remaining cost as the sum of the Euclidean distances from the current cell to the nearest unvisited corner. 
+
+    unvisited = [corner for corner in corners if corner not in visited]
+    if not unvisited:
+        return 0
+    
+    total_distance = 0
+    current = current_cell
+    remaining = unvisited.copy()
+
+    while remaining:
+        distances = [(math.sqrt((current.x - corner.x)**2 + (current.y - corner.y)**2), corner) for corner in remaining]
+        d, closest = min(distances, key=lambda x: x[0])
+        total_distance += d
+        current = closest
+        remaining.remove(closest)
+
+    return total_distance
 
 def visualise_aStar():
-    global selected_cell, grid_cells
+    # Executes A* and visualises the path
+    global grid_cells, rows, columns, player
 
-    corners = [grid_cells[0], #Top left
-               grid_cells[columns-1], # Top right
-               grid_cells[-1], # Bottom right
-               grid_cells[-columns], # Bottom left
-               grid_cells[0] # Returning to the top left
-    ]
+    top_left = grid_cells[0]
+    top_right = grid_cells[columns-1]
+    bottom_left = grid_cells[columns * (rows-1)]
+    bottom_right = grid_cells[columns * rows-1]
+    
+    corners = [top_left, top_right, bottom_left, bottom_right, top_left]
 
-    start = grid_cells[0] # Start at the top left corner
-    path = aStar_search(grid_cells, start, corners)
+    start = top_left
+
+    path = astar_corners_search(grid_cells, start, corners, heuristic_manhattan)
+
+    player.path = path
 
     if path:
         visualise_path(path)
@@ -759,10 +814,10 @@ def visualise_path(path):
     global player
     player.path = path
 
-    draw_grid(grid_cells, player, [enemy1, enemy2, enemy3])
+    # draw_grid(grid_cells, player, [enemy1, enemy2, enemy3])
 
     for step in path:
-        player.follow_path()
+        # player.follow_path()
         step.highlight(pygame.Color("coral3"))
         draw_grid(grid_cells, player, [enemy1, enemy2, enemy3])
 
@@ -800,11 +855,11 @@ enemy1 = Enemy(enemy_cells[0].x, enemy_cells[0].y, 'Graphics/Enemies/Enemy 1/Idl
 enemy2 = Enemy(enemy_cells[1].x, enemy_cells[1].y, 'Graphics/Enemies/Enemy 2/Idle-Run (44x30).png')
 enemy3 = Enemy(enemy_cells[2].x, enemy_cells[2].y, 'Graphics/Enemies/Enemy 3/Idle (40x48).png')
 
-corners = [grid_cells[0], #Top left
-               grid_cells[columns-1], # Top right
-               grid_cells[-1], # Bottom right
-               grid_cells[-columns], # Bottom left
-               grid_cells[0] # Returning to the top left
+corners = [
+    grid_cells[columns-1], # Top right
+    grid_cells[columns * (rows-1) + (columns-1)], # Bottom right
+    grid_cells[columns * (rows-1)], # Bottom left
+    grid_cells[0] # Returning to the top left
 ]
 
 while True: # So the display surface remains open
@@ -860,7 +915,7 @@ while True: # So the display surface remains open
                     selected_cell = grid_cells[row * columns + col]
                     selected_cell.visited = True # Setting the cell as visited
 
-                if buttonDFS.visible and buttonBFS.visible:
+                if buttonDFS.visible and buttonBFS.visible and buttonUCS.visible and buttonAStar.visible:
                     button1.check_click(mouse_pos)
                     button2.check_click(mouse_pos)
                     button3.check_click(mouse_pos)
@@ -905,19 +960,22 @@ while True: # So the display surface remains open
                         search_path = dfs_search(grid_cells, grid_cells[0], selected_cell)
                         algo_time = time.time() - start_time
                         results.append([["DFS", len(search_path), f"{algo_time:.5f}s"]])
+                        visualise_path(search_path)
                     elif bfs:
                         search_path = bfs_search(grid_cells, grid_cells[0], selected_cell)
                         algo_time = time.time() - start_time
                         results.append([["BFS", len(search_path), f"{algo_time:.5f}s"]])
+                        visualise_path(search_path)
                     elif ucs:
                         search_path = ucs_search(grid_cells, grid_cells[0], selected_cell)
                         algo_time = time.time() - start_time
                         results.append([["UCS", len(search_path), f"{algo_time:.5f}s"]])
+                        visualise_path(search_path)
                     elif aStar:
-                        search_path = aStar_search(grid_cells, grid_cells[0], corners)
+                        search_path = astar_corners_search(grid_cells, grid_cells[0], corners, heuristic_manhattan)
                         algo_time = time.time() - start_time
                         results.append([["A*", len(search_path), f"{algo_time:.5f}s"]])
-                    visualise_path(search_path)
+                        visualise_aStar()
                     print(results[0])
 
             pygame.draw.rect(screen, pygame.Color('darkslategray'), (current_cell.x + 2, current_cell.y + 2, tile - 2, tile + 2))
