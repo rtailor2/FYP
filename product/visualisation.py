@@ -15,53 +15,54 @@ from collections import deque
 
 # Pygame visualisation
 tile = 32
-width, height = 640, 480
-columns, rows = width // tile, height // tile
 
-def visualise_maze(maze, columns, rows, tile, path=None):
-    pygame.init()
+pygame.init()
+pygame.font.init()
 
-    screen = pygame.display.set_mode(columns * tile, rows * tile)
+# def visualise_maze(maze, columns, rows, tile, path=None):
+#     pygame.init()
 
-    pygame.display.set_caption('Maze Game')
+#     screen = pygame.display.set_mode(columns * tile, rows * tile)
 
-    clock = pygame.time.Clock()
+#     pygame.display.set_caption('Maze Game')
 
-    pygame.font.init()
+#     clock = pygame.time.Clock()
 
-    font = pygame.font.SysFont("Arial", 50)
+#     pygame.font.init()
 
-    start_time = time.time()
+#     font = pygame.font.SysFont("Arial", 50)
 
-    running = True
+#     start_time = time.time()
 
-    while running:
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                running = False
+#     running = True
 
-        screen.fill(pygame.Color("black"))
+#     while running:
+#         for event in pygame.event.get():
+#             if event.type == pygame.QUIT:
+#                 running = False
 
-        for cell in maze:
-            cell.draw(screen)
+#         screen.fill(pygame.Color("black"))
 
-        # Highlight the solution path if there is one
-        if path:
-            for cell in path:
-                pygame.draw.rect(screen, pygame.Color("coral"), (cell.x * tile + 2, cell.y * tile + 2, tile - 4, tile - 4))
+#         for cell in maze:
+#             cell.draw(screen)
 
-        # Displaying the timer
-        elapsed_time = time.time() - start_time
-        timer_text = font.render(f"Time: {elapsed_time:.2f}s", True, pygame.Color("white"))
-        screen.blit(timer_text, (10, 10))
+#         # Highlight the solution path if there is one
+#         if path:
+#             for cell in path:
+#                 pygame.draw.rect(screen, pygame.Color("coral"), (cell.x * tile + 2, cell.y * tile + 2, tile - 4, tile - 4))
 
-        pygame.display.update()
-        clock.tick(60)
+#         # Displaying the timer
+#         elapsed_time = time.time() - start_time
+#         timer_text = font.render(f"Time: {elapsed_time:.2f}s", True, pygame.Color("white"))
+#         screen.blit(timer_text, (10, 10))
 
-        if elapsed_time > 5:
-            running = False
+#         pygame.display.update()
+#         clock.tick(60)
 
-    pygame.quit()
+#         if elapsed_time > 5:
+#             running = False
+
+#     pygame.quit()
 
 """ def select_cell(mouse_pos):
     global selected_cell, grid_cells
@@ -127,12 +128,12 @@ class Cell:
             return False
         return grid_cells[find_index(x, y)]
     
-    def check_neighbours(self, grid_cells):
+    def check_neighbours(self, grid_cells, columns, rows):
         neighbours = []
-        top = self.check_cell(self.x, self.y - 1, grid_cells)
-        right = self.check_cell(self.x + 1, self.y, grid_cells)
-        bottom = self.check_cell(self.x, self.y + 1, grid_cells)
-        left = self.check_cell(self.x - 1, self.y, grid_cells)
+        top = get_cell(grid_cells, self.x, self.y - 1, columns, rows)
+        right = get_cell(grid_cells, self.x + 1, self.y, columns, rows)
+        bottom = get_cell(grid_cells, self.x, self.y + 1, columns, rows)
+        left = get_cell(grid_cells, self.x - 1, self.y, columns, rows)
         if top and not top.visited:
             neighbours.append(top)
         if right and not right.visited:
@@ -178,7 +179,13 @@ def remove_walls(current, next):
         current.walls['bottom'] = False
         next.walls['top'] = False
 
-def generate_maze(columns, rows):
+# Getting a cell's coordinates
+def get_cell(grid_cells, x, y, columns, rows):
+    if 0 <= x < columns and 0 <= y < rows:
+        return grid_cells[y * columns + x]
+    return None
+
+def visual_generate_maze(columns, rows, tile, screen, clock):
     grid = [Cell(x, y) for y in range(rows) for x in range(columns)]
 
     current = grid[0]
@@ -186,27 +193,33 @@ def generate_maze(columns, rows):
     stack = [current]
 
     while stack:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                exit()
+        
+        # Looking for neighbours that have not been visited yet
         neighbours = []
 
         x, y = current.x, current.y
 
         if y > 0:
-            top = grid[(y - 1) * columns + x]
+            top = get_cell(grid, x, y - 1, columns, rows)
             if not top.visited:
                 neighbours.append(top)
             
         if x < columns - 1:
-            right = grid[y * columns + (x + 1)]
+            right = get_cell(grid, x + 1, y, columns, rows)
             if not right.visited:
                 neighbours.append(right)
 
         if y < rows - 1:
-            bottom = grid[(y + 1) * columns + x]
+            bottom = get_cell(grid, x, y + 1, columns, rows)
             if not bottom.visited:
                 neighbours.append(bottom)
 
         if x > 0:
-            left = grid[y * columns + (x - 1)]
+            left = get_cell(grid, x - 1, y, columns, rows)
             if not left.visited:
                 neighbours.append(left)
 
@@ -219,12 +232,20 @@ def generate_maze(columns, rows):
         else:
             current = stack.pop()
 
-    return grid
+        # Updating the display
+        screen.fill(pygame.Color("darkslategray"))
 
-def get_cell(grid_cells, x, y):
-    if 0 <= x < columns and 0 <= y < rows:
-        return grid_cells[y * columns + x]
-    return None
+        for cell in grid:
+            cell.draw()
+
+        # Highlighting the current cell
+        current.highlight(pygame.Color("darkorange"))
+
+        pygame.display.update()
+
+        clock.tick(60)
+
+    return grid
 
 def add_extra_paths(grid, columns, rows, extra_paths=10):
     # Randomly removing walls to create extra paths
@@ -237,13 +258,13 @@ def add_extra_paths(grid, columns, rows, extra_paths=10):
         neighbours = []
         x, y = cell.x, cell.y
         if y > 0:
-            neighbours.append(grid[(y - 1) * columns + x]) # Top
+            neighbours.append(get_cell(grid, x, y - 1, columns, rows)) # Top
         if x < columns - 1:
-            neighbours.append(grid[y * columns + (x + 1)]) # Right
+            neighbours.append(get_cell(grid, x + 1, y, columns, rows)) # Right
         if y < rows - 1:
-            neighbours.append(grid[(y + 1) * columns + x]) # Bottom
+            neighbours.append(get_cell(grid, x, y + 1, columns, rows)) # Bottom
         if x > 0:
-            neighbours.append(grid[y * columns + (x - 1)]) # Left
+            neighbours.append(get_cell(grid, x - 1, y, columns, rows)) # Left
 
         # Randomly select a neighbouring cell and remove the walls if they're still up
         if neighbours:
@@ -265,16 +286,11 @@ def add_extra_paths(grid, columns, rows, extra_paths=10):
                     cell.walls["left"] = False
                     neighbour.walls["right"] = False
 
-def get_cell(grid_cells, x, y, columns, rows):
-    if 0 <= x < columns and 0 <= y < rows:
-        return grid_cells[y * columns + x]
-    return None
-
-grid_cells = generate_maze(columns, rows)
-current_cell = grid_cells[0]
-stack = []
-paths_removed = 0
-maze_complete = False
+# grid_cells = generate_maze(columns, rows)
+# current_cell = grid_cells[0]
+# stack = []
+# paths_removed = 0
+# maze_complete = False
 
 class Player:
     def __init__(self, x, y):
@@ -566,6 +582,27 @@ def heuristic_euclidean(cell, visited, corners):
 
     return total_distance
 
+# Highlighting the cells if a search path has been found
+def animate_path(path, maze, tile, screen, clock):
+    for cell in path:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                exit()
+
+        screen.fill(pygame.Color("darkslategray"))
+
+        for c in maze:
+            c.draw()
+
+        cell.highlight(pygame.Color("coral"))
+        
+        pygame.display.update()
+
+        clock.tick(100000)
+
+    pygame.time.delay(500) # Pausing after each path is found
+
 def visualise_path(path):
     if not path:
         print("No path.")
@@ -599,21 +636,21 @@ def draw_timer(screen, elapsed_time):
     screen.blit(timer_text, (10, 10)) # Draw the timer in the top-left corner
 
 
-cell = choice(grid_cells)
+#cell = choice(grid_cells)
 
-excluded_cells = {grid_cells[0]} # {} creates a set with the selected cell
-enemy_cells = random_cell(grid_cells, 3, excluded_cells) 
+# excluded_cells = {grid_cells[0]} # {} creates a set with the selected cell
+# enemy_cells = random_cell(grid_cells, 3, excluded_cells) 
 
 # enemy1 = Enemy(enemy_cells[0].x, enemy_cells[0].y, 'Graphics/Enemies/Enemy 1/Idle (36x30).png')
 # enemy2 = Enemy(enemy_cells[1].x, enemy_cells[1].y, 'Graphics/Enemies/Enemy 2/Idle-Run (44x30).png')
 # enemy3 = Enemy(enemy_cells[2].x, enemy_cells[2].y, 'Graphics/Enemies/Enemy 3/Idle (40x48).png')
 
-corners = [
-    grid_cells[columns-1], # Top right
-    grid_cells[columns * (rows-1) + (columns-1)], # Bottom right
-    grid_cells[columns * (rows-1)], # Bottom left
-    grid_cells[0] # Returning to the top left
-]
+# corners = [
+#     grid_cells[columns-1], # Top right
+#     grid_cells[columns * (rows-1) + (columns-1)], # Bottom right
+#     grid_cells[columns * (rows-1)], # Bottom left
+#     grid_cells[0] # Returning to the top left
+# ]
 
 # Running experiments
 def run_experiments():
@@ -635,14 +672,23 @@ def run_experiments():
         "A*_Euclidean": lambda grid, start, goal, cols, rows, corners: astar_corners_search(grid, start, corners, heuristic_euclidean, cols, rows)
     }
     
+    global screen, clock 
+
     for size, (maze_width, maze_height) in maze_sizes.items():
         cols = maze_width // tile
         rows = maze_height // tile
 
-        print(f"Generating {size} maze ({columns} columns x {rows} rows.)")
+        print(f"Generating {size} maze ({cols} columns x {rows} rows.)")
+
+        # Setting the display for the current maze size
+        screen = pygame.display.set_mode((cols * tile, rows * tile))
+
+        pygame.display.set_caption(f"Maze Generation: {size}")
+
+        clock = pygame.time.Clock()
 
         # Generating the maze for each maze size but only once
-        maze = generate_maze(cols, rows)
+        maze = visual_generate_maze(cols, rows, tile, screen, clock)
 
         add_extra_paths(maze, cols, rows, extra_paths=10)
 
@@ -678,7 +724,7 @@ def run_experiments():
 
             algo_results = []
 
-            for run in range(100):
+            for run in range(1, 101):
                 run_start = time.time()
 
                 if algo_name.startswith("A*_"):
@@ -686,47 +732,48 @@ def run_experiments():
                 else:
                     path = algo_func(maze, start_cell, goal_cell, cols, rows)
 
-            run_elapsed = time.time() - run_start
+                run_elapsed = time.time() - run_start
 
-            path_length = len(path) if path else None
+                path_length = len(path) if path else None
 
-            algo_results.append({
-                "run": run + 1,
-                "time": run_elapsed,
-                "path_length": path_length
-            })
+                experiment_data = {
+                    "run": run,
+                    "time": run_elapsed,
+                    "path_length": path_length
+                }
+
+                # Saving the individual experiment result
+                experiment_filename = os.path.join(maze_folder, f"experiment_{algo_name}_{size}_{run}.json")
+
+                with open(experiment_filename, "w") as f:
+                    json.dump(experiment_data, f, indent=2)
+
+                algo_results.append(experiment_data)
+
+                # Animating the search path
+                if path:
+                    animate_path(path, maze, tile, screen, clock)
 
             overall_results[size][algo_name] = algo_results
             print(f"Completed {algo_name} experiments for {size} maze.")
 
         # Saving each experiment result as a JSON file
-        result_filename = os.path.join(experiments_folder, "results.json")
+        results_filename = os.path.join(experiments_folder, f"results_{size}.json")
             
-        with open(result_filename, "w") as f:
-            json.dump(overall_results, f, indent = 2)
-        print(f"Saved overall results in {result_filename}")
+        with open(results_filename, "w") as f:
+            json.dump(overall_results[size], f, indent = 2)
 
-        # Setting up a global results file
-        global_result_filename = os.path.join(experiments_folder, "results_all.json")
-        with open(global_result_filename, "w") as f:
-            json.dump(overall_results, f, indent=2)
-        print(f"Overall global results saved in {global_result_filename}.")
+        print(f"Saved overall results for the {size} maze in {results_filename}.")
+
+        # Pausing before moving to the next maze size
+        pygame.time.delay(1000)
+
+    print("All experiments have been completed.")
 
 def main():
     run_experiments()
 
-    small_width, small_height = 321, 321 # Small maze size
-    cols = small_width // tile
-    rows = small_height // tile
-
-    maze = generate_maze(cols, rows)
-
-    add_extra_paths(maze, columns, rows, extra_paths=10)
-
-    # Solving the maze using DFS search
-    path = dfs_search(maze, maze[0], maze[-1], cols, rows)
-
-    visualise_maze(maze, cols, rows, tile, path)
+    pygame.quit()
 
 if __name__ == "__main__":
     main()
