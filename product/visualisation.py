@@ -2,56 +2,77 @@
 ## [1] Coder Space, “Python Maze Generator. Depth-First Search,” YouTube, May 05, 2022. https://www.youtube.com/watch?v=Ez7U6jU0q5k (accessed Oct. 26, 2024).
 ## [2] C. Code, “The Ultimate Introduction to Pygame,” www.youtube.com, Jul. 11, 2021. https://www.youtube.com/watch?v=AY9MnQ4x3zk (accessed Oct. 16, 2024).
 
-import heapq, math, pygame, time
-from random import choice, randrange
+import heapq
+import math
+import random
+import pygame
+import time
+import json
+import os
+from random import choice
 from sys import exit
 from collections import deque
-from queue import PriorityQueue
 
-res = width, height = 641, 641
+# Pygame visualisation
 tile = 32
+width, height = 640, 480
 columns, rows = width // tile, height // tile
 
-pygame.font.init()
-font = pygame.font.SysFont("Arial", 50)
-font_cell = pygame.font.SysFont("Arial", 15)
+def visualise_maze(maze, columns, rows, tile, path=None):
+    pygame.init()
 
-pygame.init() # Starts pygame and initiates all the subparts of pygame that are needed to create the game
+    screen = pygame.display.set_mode(columns * tile, rows * tile)
 
-# Display surface - the window the player will see
-screen = pygame.display.set_mode((res)) 
-pygame.display.set_caption('Maze Game') # Set the name of the maze game
-clock = pygame.time.Clock()
+    pygame.display.set_caption('Maze Game')
 
-# Timer variables
-start_time = None # The stopwatch has not started yet
-elapsed_time = 0 # To keep track of the time
-end_time = None # Logs the time when the traversal is finished
+    clock = pygame.time.Clock()
 
-small = False
-medium = False
-large = False
-dfs = False
-bfs = False
-ucs = False
-aStar = False
+    pygame.font.init()
 
-maze_generated = False
-search_path = []
+    font = pygame.font.SysFont("Arial", 50)
 
-results = []
+    start_time = time.time()
 
-selected_cell = None
+    running = True
 
-def select_cell(mouse_pos):
+    while running:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
+
+        screen.fill(pygame.Color("black"))
+
+        for cell in maze:
+            cell.draw(screen)
+
+        # Highlight the solution path if there is one
+        if path:
+            for cell in path:
+                pygame.draw.rect(screen, pygame.Color("coral"), (cell.x * tile + 2, cell.y * tile + 2, tile - 4, tile - 4))
+
+        # Displaying the timer
+        elapsed_time = time.time() - start_time
+        timer_text = font.render(f"Time: {elapsed_time:.2f}s", True, pygame.Color("white"))
+        screen.blit(timer_text, (10, 10))
+
+        pygame.display.update()
+        clock.tick(60)
+
+        if elapsed_time > 5:
+            running = False
+
+    pygame.quit()
+
+""" def select_cell(mouse_pos):
     global selected_cell, grid_cells
 
     x, y = mouse_pos[0] // tile, mouse_pos[1] // tile
     if 0 <= x < columns and 0 <= y < rows:
         selected_cell = grid_cells[y * columns + x]
         selected_cell.highlight()
-        print("Cell selected: " + str(selected_cell.x), str(selected_cell.y))
+        print("Cell selected: " + str(selected_cell.x), str(selected_cell.y)) """
 
+# Maze cell and maze generation
 class Cell:
     def __init__(self, x, y):
         self.x, self.y = x, y
@@ -60,10 +81,21 @@ class Cell:
         self.thickness = 4
         self.cost = 0 # This is the default cost of traversing to a cell
 
+    # So it can be used in sets/dictionaries
+    def __hash__(self):
+        return hash((self.x, self.y))
+    
+    def __eq__(self, other):
+        return self.x == other.x and self.y == other.y
+    
+    def to_dict(self):
+        return {"x": self.x, "y": self.y, "walls": self.walls}
+    
     def draw_current_cell(self):
         x, y = self.x * tile, self.y * tile
         pygame.draw.rect(screen, pygame.Color('darkorange'), (x + 2, y + 2, tile - 2, tile + 2))
     
+    # Drawing cell walls
     def draw(self):
         x, y = (self.x * tile), (self.y * tile)
 
@@ -75,12 +107,6 @@ class Cell:
             pygame.draw.line(screen, pygame.Color('green'), (x + tile, y + tile), (x, y + tile), self.thickness)
         if self.walls['left']:
             pygame.draw.line(screen, pygame.Color('green'), (x, y + tile), (x, y), self.thickness)
-
-        # if ucs:
-        #     for cell in grid_cells:
-        #         x, y = cell.x * tile, cell.y * tile
-        #         cost_display = font_cell.render(str(int(cell.cost)), True, pygame.Color('white'))
-        #         screen.blit(cost_display, (x + tile // 4, y + tile // 4))
 
     def get_rects(self):
         rects = []
@@ -152,73 +178,99 @@ def remove_walls(current, next):
         current.walls['bottom'] = False
         next.walls['top'] = False
 
-def generate_maze():
-    grid_cells = [Cell(column, row) for row in range(rows) for column in range(columns)]
-    current = grid_cells[0]
-    stack = []
-    current.visited = True
+def generate_maze(columns, rows):
+    grid = [Cell(x, y) for y in range(rows) for x in range(columns)]
 
-    while True:
-        neighbours = [cell for cell in [
-            get_cell(grid_cells, current.x, current.y - 1), # Top
-            get_cell(grid_cells, current.x + 1, current.y), # Right
-            get_cell(grid_cells, current.x, current.y + 1), # Bottom
-            get_cell(grid_cells, current.x - 1, current.y) # Left
-        ] if cell and not cell.visited]
+    current = grid[0]
+    current.visited = True
+    stack = [current]
+
+    while stack:
+        neighbours = []
+
+        x, y = current.x, current.y
+
+        if y > 0:
+            top = grid[(y - 1) * columns + x]
+            if not top.visited:
+                neighbours.append(top)
+            
+        if x < columns - 1:
+            right = grid[y * columns + (x + 1)]
+            if not right.visited:
+                neighbours.append(right)
+
+        if y < rows - 1:
+            bottom = grid[(y + 1) * columns + x]
+            if not bottom.visited:
+                neighbours.append(bottom)
+
+        if x > 0:
+            left = grid[y * columns + (x - 1)]
+            if not left.visited:
+                neighbours.append(left)
 
         if neighbours:
             next_cell = choice(neighbours)
             remove_walls(current, next_cell)
+            next_cell.visited = True
             stack.append(current)
             current = next_cell
-            current.visited = True
-        elif stack:
-            current = stack.pop()
         else:
-            break
-    return grid_cells
+            current = stack.pop()
+
+    return grid
 
 def get_cell(grid_cells, x, y):
     if 0 <= x < columns and 0 <= y < rows:
         return grid_cells[y * columns + x]
     return None
 
-def add_extra_paths(grid_cells, extra_paths=10):
-    for x in range(extra_paths):
+def add_extra_paths(grid, columns, rows, extra_paths=10):
+    # Randomly removing walls to create extra paths
+    for _ in range(extra_paths):
 
         # Pick a random cell
-        cell = choice(grid_cells)
+        cell = random.choice(grid)
 
         # Find the neighbours of the cell
         neighbours = []
-        if cell.y > 0:
-            neighbours.append(grid_cells[(cell.x) + (cell.y - 1) * columns]) # Top
-        if cell.x < columns - 1:
-            neighbours.append(grid_cells[(cell.x + 1) + cell.y * columns]) # Right
-        if cell.y < rows - 1:
-            neighbours.append(grid_cells[(cell.x) + (cell.y + 1) * columns]) # Bottom
-        if cell.x > 0:
-            neighbours.append(grid_cells[(cell.x - 1) + cell.y * columns]) # Left
+        x, y = cell.x, cell.y
+        if y > 0:
+            neighbours.append(grid[(y - 1) * columns + x]) # Top
+        if x < columns - 1:
+            neighbours.append(grid[y * columns + (x + 1)]) # Right
+        if y < rows - 1:
+            neighbours.append(grid[(y + 1) * columns + x]) # Bottom
+        if x > 0:
+            neighbours.append(grid[y * columns + (x - 1)]) # Left
 
         # Randomly select a neighbouring cell and remove the walls if they're still up
         if neighbours:
-            neighbour = choice(neighbours)
+            neighbour = random.choice(neighbours)
+
             if cell.x == neighbour.x:
                 if cell.y < neighbour.y: # If the neighbour is below
                     cell.walls["bottom"] = False
                     neighbour.walls["top"] = False
-                elif cell.y > neighbour.y: # If the neighbour is above
+                else: # If the neighbour is above
                     cell.walls["top"] = False
                     neighbour.walls["bottom"] = False
+
             elif cell.y == neighbour.y:
                 if cell.x < neighbour.x: # If the neighbour is to the right
                     cell.walls["right"] = False
                     neighbour.walls["left"] = False
-                elif cell.x > neighbour.x: # If the neighbour is to the left
+                else: # If the neighbour is to the left
                     cell.walls["left"] = False
                     neighbour.walls["right"] = False
 
-grid_cells = generate_maze()
+def get_cell(grid_cells, x, y, columns, rows):
+    if 0 <= x < columns and 0 <= y < rows:
+        return grid_cells[y * columns + x]
+    return None
+
+grid_cells = generate_maze(columns, rows)
 current_cell = grid_cells[0]
 stack = []
 paths_removed = 0
@@ -269,7 +321,7 @@ class Player:
             if self.x == next_cell.x and self.y == next_cell.y: # Check if the player reached the next cell
                 self.path.pop(0) # Remove the cell from the list as it doesn't need to be moved to anymore
 
-player = Player(current_cell.x, current_cell.y)
+#player = Player(current_cell.x, current_cell.y)
         
 class Enemy:
     def __init__(self, x, y, enemy_display):
@@ -330,162 +382,30 @@ def random_cell(grid_cells, count, excluded_cells):
             selected_cells.add(cell)
     return list(selected_cells) # Return selected cells as a list
 
-class Button1:
-    def __init__(self):
-        self.button1_surf = pygame.image.load('Graphics/Levels/01.png').convert_alpha()
-        self.button1_surf = pygame.transform.scale(self.button1_surf, (200, 200))
+# Search algorithms
 
-        self.rect = self.button1_surf.get_rect(topleft=(10.25, 221)) # Set the top left position
-        self.visible = True
+def get_neighbours(grid, cell, columns, rows):
+    neighbours = []
+
+    x, y = cell.x, cell.y
+
+    if not cell.walls["top"] and y > 0:
+        neighbours.append(grid[(y - 1) * columns + x])
+    if not cell.walls["right"] and x < columns - 1:
+        neighbours.append(grid[y  * columns + (x + 1)])
+    if not cell.walls["bottom"] and y < rows - 1:
+        neighbours.append(grid[(y + 1) * columns + x])
+    if not cell.walls["left"] and x > 0:
+        neighbours.append(grid[y * columns + (x - 1)])
+            
+    return neighbours
     
-    def draw(self, screen):
-        if self.visible:
-            screen.blit(self.button1_surf, (10.25, 221))
-
-    def check_click(self, mouse_pos):
-        global small, res, width, height, tile, columns, rows, grid_cells, player, current_cell
-
-        # Check if the mouse position is over the button
-        if self.rect.collidepoint(mouse_pos):
-            self.visible = False
-            button2.visible = False
-            button3.visible = False
-            small = True
-            print("Small size maze selected")
-
-            res = width, height = 321, 321
-            tile = 32
-            columns, rows = width // tile, height // tile
-
-            # Display surface - the window the player will see
-            screen = pygame.display.set_mode((res)) 
-            #generate_maze()
-            #maze_generated = True
-
-            grid_cells = [Cell(column, row) for row in range(rows) for column in range(columns)]
-            current_cell = grid_cells[0]
-            player = Player(current_cell.x, current_cell.y)
-
-            return True
-        return False
-    
-class Button2:
-    def __init__(self):
-        self.button2_surf = pygame.image.load('Graphics/Levels/02.png').convert_alpha()
-        self.button2_surf = pygame.transform.scale(self.button2_surf, (200, 200))
-
-        self.rect = self.button2_surf.get_rect(topleft=(220.5, 221)) # Set the top left position
-        self.visible = True
-        
-    def draw(self, screen):
-        if self.visible:
-            screen.blit(self.button2_surf, (220.5, 221))
-
-    def check_click(self, mouse_pos):
-        global medium, res, width, height, tile, columns, rows, grid_cells, player, current_cell
-
-        #Check if the mouse position is over the button
-        if self.rect.collidepoint(mouse_pos):
-            self.visible = False
-            button1.visible = False
-            button3.visible = False
-            medium = True
-            print("Medium size maze selected")
-
-            res = width, height = 545, 545
-            tile = 32
-            columns, rows = width // tile, height // tile
-
-            # Display surface - the window the player will see
-            screen = pygame.display.set_mode((res))
-
-            grid_cells = [Cell(column, row) for row in range(rows) for column in range(columns)]
-            current_cell = grid_cells[0]
-            player = Player(current_cell.x, current_cell.y)
-
-            return True
-        return False
-    
-class Button3:
-    def __init__(self):
-        self.button3_surf = pygame.image.load('Graphics/Levels/03.png').convert_alpha()
-        self.button3_surf = pygame.transform.scale(self.button3_surf, (200, 200))
-
-        self.rect = self.button3_surf.get_rect(topleft=(430.75, 221)) # Set the top left position
-        self.visible = True
-    
-    def draw(self, screen):
-        if self.visible:
-            screen.blit(self.button3_surf, (430.75, 221))
-
-    def check_click(self, mouse_pos):
-        global large, res, width, height, tile, columns, rows, grid_cells, player, current_cell
-
-        #Check if the mouse position is over the button
-        if self.rect.collidepoint(mouse_pos):
-            self.visible = False
-            button1.visible = False
-            button2.visible = False
-            large = True
-            print("Small size maze selected")
-
-            res = width, height = 865, 865
-            tile = 32
-            columns, rows = width // tile, height // tile
-
-            # Display surface - the window the player will see
-            screen = pygame.display.set_mode((res))
-
-            grid_cells = [Cell(column, row) for row in range(rows) for column in range(columns)]
-            current_cell = grid_cells[0]
-            player = Player(current_cell.x, current_cell.y)
-
-            return True
-        return False
-    
-class ButtonDFS:
-    def __init__(self):
-        self.buttonDFS_surf = font.render(" DFS ", True, 'white')
-
-        self.rect = self.buttonDFS_surf.get_rect(topleft=(10.25, 10.75)) # Set the top left position
-        
-        self.bg = (88, 169, 213)
-        self.visible = True
-    
-    def draw(self, screen):
-        if self.visible:
-            screen.blit(self.buttonDFS_surf, self.rect.topleft)
-
-    def check_click(self, mouse_pos):
-        global dfs, search_path, selected_cell
-
-        #Check if the mouse position is over the button
-        if self.rect.collidepoint(mouse_pos):
-            self.visible = False
-            button1.visible = False
-            button2.visible = False
-            button3.visible = False
-            buttonBFS.visible = False
-            buttonUCS.visible = False
-            buttonAStar.visible = False
-            dfs = True
-            start = grid_cells[0]
-            goal = selected_cell
-            search_path = dfs_search(grid_cells, start, goal)
-            player.path = search_path
-            if search_path:
-                visualise_path(search_path)
-            print("DFS selected")
-
-            return True
-        return False
-    
-def dfs_search(grid_cells, start, goal):
-    stack = [(0, start, [start])] # Stack the paths to be explored. (Priority, current cell, path)
+def dfs_search(grid, start, goal, columns, rows):
+    stack = [(start, [start])] # Stack the paths to be explored. (Priority, current cell, path)
     visited = set() # A set to track the visited cells
 
     while stack:
-        _, current, path = stack.pop()
+        current, path = stack.pop()
 
         if current == goal:
             return path # If the goal is reached, return the path
@@ -495,50 +415,14 @@ def dfs_search(grid_cells, start, goal):
 
         visited.add(current) 
 
-        for neighbour in get_neighbours(grid_cells, current):
+        for neighbour in get_neighbours(grid, current, columns, rows):
             if neighbour not in path and neighbour not in visited:
-                stack.append((0, neighbour, path + [neighbour]))
+                stack.append((neighbour, path + [neighbour]))
 
     return [] # If no path is found, return an empty one
 
-class ButtonBFS:
-    def __init__(self):
-        self.buttonBFS_surf = font.render(" BFS ", True, 'white')
+def bfs_search(grid, start, goal, columns, rows):
 
-        self.rect = self.buttonBFS_surf.get_rect(topleft=(10.25, 60)) # Set the top left position
-        
-        self.bg = (88, 169, 213)
-        self.visible = True
-    
-    def draw(self, screen):
-        if self.visible:
-            screen.blit(self.buttonBFS_surf, self.rect.topleft)
-
-    def check_click(self, mouse_pos):
-        global bfs, search_path, selected_cell
-
-        #Check if the mouse position is over the button
-        if self.rect.collidepoint(mouse_pos):
-            self.visible = False
-            button1.visible = False
-            button2.visible = False
-            button3.visible = False
-            buttonDFS.visible = False
-            buttonUCS.visible = False
-            buttonAStar.visible = False
-            bfs = True
-            start = grid_cells[0]
-            goal = selected_cell
-            search_path = bfs_search(grid_cells, start, goal)
-            player.path = search_path
-            if search_path:
-                visualise_path(search_path)
-            print("BFS selected")
-
-            return True
-        return False
-
-def bfs_search(grid_cells, start, goal):
     queue = deque([(start, [start])])
     visited = set()
 
@@ -549,135 +433,44 @@ def bfs_search(grid_cells, start, goal):
         
         if current in visited:
             continue
+
         visited.add(current)
 
-        for neighbour in get_neighbours(grid_cells, current):
+        for neighbour in get_neighbours(grid, current, columns, rows):
             if neighbour not in visited:
                 queue.append((neighbour, path + [neighbour]))
 
     return []
-
-class ButtonUCS:
-    def __init__(self):
-        self.buttonUCS_surf = font.render(" UNIFORM-COST SEARCH ", True, 'white')
-
-        self.rect = self.buttonUCS_surf.get_rect(topleft=(10.25, 110.75)) # Set the top left position
-        
-        self.bg = (88, 169, 213)
-        self.visible = True
     
-    def draw(self, screen):
-        if self.visible:
-            screen.blit(self.buttonUCS_surf, self.rect.topleft)
-
-    def check_click(self, mouse_pos):
-        global ucs, search_path, selected_cell
-
-        #Check if the mouse position is over the button
-        if self.rect.collidepoint(mouse_pos):
-            self.visible = False
-            button1.visible = False
-            button2.visible = False
-            button3.visible = False
-            buttonBFS.visible = False
-            buttonDFS.visible = False
-            buttonAStar.visible = False
-            ucs = True
-            start = grid_cells[0]
-            goal = selected_cell
-            search_path = ucs_search(grid_cells, start, goal)
-            player.path = search_path
-            if search_path:
-                visualise_path(search_path)
-            print("UCS selected")
-
-            return True
-        return False
-    
-def ucs_search(grid_cells, start, goal):
+def ucs_search(grid, start, goal, columns, rows):
     # Min-heap to store nodes which are sorted by cost
-    open_list = []
-    heapq.heappush(open_list, (0, start)) # Beginning with a cost of 0. (cost, cell)
+    heap = [(0, start, [start])]
 
-    came_from = {} # To track the path
-    cost_so_far = {start: 0} # Dictionary to store the costs of reaching each cell
+    visited = {}
 
-    while open_list:
-        # Pop the cell with the lowest cost
-        current_cost, current_cell = heapq.heappop(open_list)
+    while heap:
 
-        if current_cell == goal:
-            path = []
+        cost, current, path = heapq.heappop(heap)
 
-            while current_cell in came_from:
-                path.append(current_cell)
-                current_cell = came_from[current_cell]
-            path.append(start)
-            path.reverse()
-            return path # If the goal is reached, return the path
+        if current == goal:
+            return path
+        if current in visited and visited[current] <= cost:
+            continue
 
-        for neighbour in get_neighbours(grid_cells, current_cell):
-            new_cost = current_cost + neighbour.cost # Adding the cost of moving to the neighbour
-            
-            if neighbour not in cost_so_far or new_cost < cost_so_far[neighbour]:
-                cost_so_far[neighbour] = new_cost
-                priority = new_cost
-                heapq.heappush(open_list, (priority, neighbour))
-                came_from[neighbour] = current_cell
+        visited[current] = cost
 
-    return [] # If no path is found, return an empty one
+        for neighbour in get_neighbours(grid, current, columns, rows):
+            heapq.heappush(heap, (cost + 1, neighbour, path + [neighbour]))
 
-class ButtonAStar:
-    def __init__(self):
-        self.buttonAStar_surf = font.render(" A* ", True, 'white')
-
-        self.rect = self.buttonAStar_surf.get_rect(topleft=(10.25, 160)) # Set the top left position
-        
-        self.bg = (88, 169, 213)
-        self.visible = True
+    return []
     
-    def draw(self, screen):
-        if self.visible:
-            screen.blit(self.buttonAStar_surf, self.rect.topleft)
+# A* four corners
 
-    def check_click(self, mouse_pos):
-        global aStar, search_path, selected_cell
-
-        #Check if the mouse position is over the button
-        if self.rect.collidepoint(mouse_pos):
-            self.visible = False
-            button1.visible = False
-            button2.visible = False
-            button3.visible = False
-            buttonBFS.visible = False
-            buttonDFS.visible = False
-            buttonUCS.visible = False
-            aStar = True
-
-            print("A* selected")
-            visualise_aStar()
-
-            return True
-        return False
-    
-def reconstruct_path(came_from, current_state): # came_from -> dictionary mapping each state to the previous state. current_state -> goal state
-    # Reconstructing the path from the start state to the current state. The state is (current_cell, visited_corners).
-
-    path = []
-    while current_state is not None:
-        cell, _ = current_state
-        path.append(cell)
-        current_state = came_from.get(current_state)
-    path.reverse()
-    
-    return path # Returning Cell objects representing the path from start to goal
-
-def astar_corners_search(grid_cells, start_cell, corners, heuristic): # heurisitc -> function that estimates the remaining cost. Takes (current_cell, visited, corners).
-    # A* algorithm which finds the shortest path touching all corners. Each state = tuple (current_cell, visited_corners). visited_corners is a frozenset of corner cells which have been reached.
+def astar_corners_search(grid, start, corners, heuristic, columns, rows): # Each state = tuple (current_cell, frozenset of visited_corners)
     
     # Initilaising the start state. If the starting cell is a corner, then it will be marked as visited.
-    start_visited = frozenset([start_cell]) if start_cell in corners else frozenset()
-    start_state = (start_cell, start_visited)
+    start_visited = frozenset([start]) if start in corners else frozenset()
+    start_state = (start, start_visited)
     
     # Min-heap for open states (priority, state)
     open_list = []
@@ -699,14 +492,13 @@ def astar_corners_search(grid_cells, start_cell, corners, heuristic): # heurisit
             return reconstruct_path(came_from, current_state)
 
         # Visit the neighbouring cells
-        for neighbour in get_neighbours(grid_cells, current_cell):
+        for neighbour in get_neighbours(grid, current_cell, columns, rows):
             new_cost = cost_so_far[current_state] + 1 # The cost to move to a neighbour
             
-            # If the neighbour is in a corner then add it to the visited set
+            new_visited = visited
+
             if neighbour in corners:
                 new_visited = visited.union({neighbour})
-            else:
-                new_visited = visited
 
             next_state = (neighbour, new_visited)
 
@@ -721,7 +513,19 @@ def astar_corners_search(grid_cells, start_cell, corners, heuristic): # heurisit
 
     return [] # If no path was found
 
-def heuristic_manhattan(current_cell, visited, corners): # visited -> A frozenset of corners which have already been visited
+def reconstruct_path(came_from, current_state): # came_from -> dictionary mapping each state to the previous state. current_state -> goal state
+    # Reconstructing the path from the start state to the current state. The state is (current_cell, visited_corners).
+
+    path = []
+    while current_state is not None:
+        cell, _ = current_state
+        path.append(cell)
+        current_state = came_from.get(current_state)
+    path.reverse()
+    
+    return path # Returning Cell objects representing the path from start to goal
+
+def heuristic_manhattan(cell, visited, corners): # visited -> A frozenset of corners which have already been visited
     # Calculating the greedy Manhattan heuristic between corners. This is an admissible and consistent heuristic as each move costs 1. Estimates the remaining cost as the sum of the Manhattan distances from the current cell to the nearest unvisited corner.
 
     # List which corners have not been visited
@@ -730,7 +534,7 @@ def heuristic_manhattan(current_cell, visited, corners): # visited -> A frozense
         return 0
     
     total_distance = 0
-    current = current_cell
+    current = cell
     remaining = unvisited.copy()
 
     while remaining: # Select the closest unvisited corner, add its Manhattan distance and repeat it
@@ -742,7 +546,7 @@ def heuristic_manhattan(current_cell, visited, corners): # visited -> A frozense
 
     return total_distance # A number representing the estimated remaining cost
 
-def heuristic_euclidean(current_cell, visited, corners):
+def heuristic_euclidean(cell, visited, corners):
    # Calculating the greedy Euclidean heuristic between corners. This is an admissible heuristic as it ever overestimates the true cost for axis-aligned moves. Estimates the remaining cost as the sum of the Euclidean distances from the current cell to the nearest unvisited corner. 
 
     unvisited = [corner for corner in corners if corner not in visited]
@@ -750,7 +554,7 @@ def heuristic_euclidean(current_cell, visited, corners):
         return 0
     
     total_distance = 0
-    current = current_cell
+    current = cell
     remaining = unvisited.copy()
 
     while remaining:
@@ -761,50 +565,6 @@ def heuristic_euclidean(current_cell, visited, corners):
         remaining.remove(closest)
 
     return total_distance
-
-def visualise_aStar():
-    # Executes A* and visualises the path
-    global grid_cells, rows, columns, player
-
-    top_left = grid_cells[0]
-    top_right = grid_cells[columns-1]
-    bottom_left = grid_cells[columns * (rows-1)]
-    bottom_right = grid_cells[columns * rows-1]
-    
-    corners = [top_left, top_right, bottom_left, bottom_right, top_left]
-
-    start = top_left
-
-    path = astar_corners_search(grid_cells, start, corners, heuristic_manhattan)
-
-    player.path = path
-
-    if path:
-        visualise_path(path)
-    else:
-        print("No path found!")
-
-def get_neighbours(grid_cells, cell):
-    neighbours = []
-
-    if not cell.walls["top"]:
-        top = get_cell(grid_cells, cell.x, cell.y - 1)
-        if top:
-            neighbours.append(top)
-    if not cell.walls["right"]:
-        right = get_cell(grid_cells, cell.x + 1, cell.y)
-        if right:
-            neighbours.append(right)
-    if not cell.walls["bottom"]:
-        bottom = get_cell(grid_cells, cell.x, cell.y + 1)
-        if bottom:
-            neighbours.append(bottom)
-    if not cell.walls["left"]:
-        left = get_cell(grid_cells, cell.x - 1, cell.y)
-        if left:
-            neighbours.append(left)
-            
-    return neighbours
 
 def visualise_path(path):
     if not path:
@@ -838,22 +598,15 @@ def draw_timer(screen, elapsed_time):
     timer_text = font.render(f"Time: {elapsed_time:.5f}s", True, pygame.Color('white'))
     screen.blit(timer_text, (10, 10)) # Draw the timer in the top-left corner
 
-button1 = Button1()
-button2 = Button2()
-button3 = Button3()
-buttonDFS = ButtonDFS()
-buttonBFS = ButtonBFS()
-buttonUCS = ButtonUCS()
-buttonAStar = ButtonAStar()
 
 cell = choice(grid_cells)
 
 excluded_cells = {grid_cells[0]} # {} creates a set with the selected cell
 enemy_cells = random_cell(grid_cells, 3, excluded_cells) 
 
-enemy1 = Enemy(enemy_cells[0].x, enemy_cells[0].y, 'Graphics/Enemies/Enemy 1/Idle (36x30).png')
-enemy2 = Enemy(enemy_cells[1].x, enemy_cells[1].y, 'Graphics/Enemies/Enemy 2/Idle-Run (44x30).png')
-enemy3 = Enemy(enemy_cells[2].x, enemy_cells[2].y, 'Graphics/Enemies/Enemy 3/Idle (40x48).png')
+# enemy1 = Enemy(enemy_cells[0].x, enemy_cells[0].y, 'Graphics/Enemies/Enemy 1/Idle (36x30).png')
+# enemy2 = Enemy(enemy_cells[1].x, enemy_cells[1].y, 'Graphics/Enemies/Enemy 2/Idle-Run (44x30).png')
+# enemy3 = Enemy(enemy_cells[2].x, enemy_cells[2].y, 'Graphics/Enemies/Enemy 3/Idle (40x48).png')
 
 corners = [
     grid_cells[columns-1], # Top right
@@ -862,139 +615,118 @@ corners = [
     grid_cells[0] # Returning to the top left
 ]
 
-while True: # So the display surface remains open
+# Running experiments
+def run_experiments():
+    # Setting maze parameters based on the size
+    maze_sizes = {"small": (321, 321),
+                  "medium": (545, 545),
+                  "large": (865, 865)
+    }
 
-    screen.fill(pygame.Color('darkslategray'))
+    overall_results = {}
+    experiments_folder = "experiments"
+    os.makedirs(experiments_folder, exist_ok=True)
 
-    button1.draw(screen)
-    button2.draw(screen)
-    button3.draw(screen)
-    buttonDFS.draw(screen)
-    buttonBFS.draw(screen)
-    buttonUCS.draw(screen)
-    buttonAStar.draw(screen)
-    draw_timer(screen, elapsed_time)
+    algorithms = {
+        "DFS": dfs_search,
+        "BFS": bfs_search,
+        "UCS": ucs_search,
+        "A*_Manhattan": lambda grid, start, goal, cols, rows, corners: astar_corners_search(grid, start, corners, heuristic_manhattan, cols, rows),
+        "A*_Euclidean": lambda grid, start, goal, cols, rows, corners: astar_corners_search(grid, start, corners, heuristic_euclidean, cols, rows)
+    }
+    
+    for size, (maze_width, maze_height) in maze_sizes.items():
+        cols = maze_width // tile
+        rows = maze_height // tile
 
-    enemies = [enemy1, enemy2, enemy3]
+        print(f"Generating {size} maze ({columns} columns x {rows} rows.)")
 
-    if start_time is not None: # If the timer has started
-        elapsed_time = time.time() - start_time # Update the timer
+        # Generating the maze for each maze size but only once
+        maze = generate_maze(cols, rows)
 
-    if small == True:
-        limit = 3
-    if medium == True:
-        limit = 15
-    if large == True:
-        limit = 30
+        add_extra_paths(maze, cols, rows, extra_paths=10)
 
-    # Event loop - to check for all the possible types of player input
-    for event in pygame.event.get():
-        if event.type == pygame.QUIT: # Allows the user to quit the game if they wish
-            pygame.quit()
-            exit()
+        # Saving maze information to a JSON file
+        maze_info = [cell.to_dict() for cell in maze]
 
-        elif event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_RIGHT:
-                player.move(1, 0, grid_cells)
-            elif event.key == pygame.K_LEFT:
-                player.move(-1, 0, grid_cells)
-            elif event.key == pygame.K_DOWN:
-                player.move(0, 1, grid_cells)
-            elif event.key == pygame.K_UP:
-                player.move(0, -1, grid_cells)
+        maze_folder = os.path.join(experiments_folder, size)
 
-        elif event.type == pygame.MOUSEBUTTONDOWN:
-            if event.button == 1: # If the left mouse button is clicked
-                mouse_pos = pygame.mouse.get_pos()
-                select_cell(mouse_pos)
-                mouse_pos = event.pos
-                col = mouse_pos[0] // tile # Calculating the column based on x-position of mouse
-                row = mouse_pos[1] // tile # Calculating the row based on y-position
+        os.makedirs(maze_folder, exist_ok=True)
 
-                if 0 <= col < columns and 0 <= row < rows: # Click must be within the grid
-                    selected_cell = grid_cells[row * columns + col]
-                    selected_cell.visited = True # Setting the cell as visited
-
-                if buttonDFS.visible and buttonBFS.visible and buttonUCS.visible and buttonAStar.visible:
-                    button1.check_click(mouse_pos)
-                    button2.check_click(mouse_pos)
-                    button3.check_click(mouse_pos)
-                    buttonDFS.check_click(mouse_pos)
-                    buttonBFS.check_click(mouse_pos)
-                    buttonUCS.check_click(mouse_pos)
-                    buttonAStar.check_click(mouse_pos)
-                selected_cell.highlight()
-
-    if button1.visible == False and buttonDFS.visible == False and buttonBFS.visible == False and buttonUCS.visible == False and buttonAStar.visible == False: # Check if the button was clicked
-        [cell.draw() for cell in grid_cells]
-        current_cell.visited = True
-        current_cell.draw_current_cell()
-
-        next_cell = current_cell.check_neighbours(grid_cells)
-        if next_cell:
-            next_cell.visited = True
-            stack.append(current_cell)
-            remove_walls(current_cell, next_cell)
-            current_cell = next_cell
-        elif stack:
-            current_cell = stack.pop()
-
-        if (paths_removed < limit):
-            add_extra_paths(grid_cells)
-            paths_removed += 1
-
-        if current_cell == grid_cells[0]:
-            if dfs or bfs or ucs or aStar:
-                if player.path:
-                    player.follow_path() # Update the player position
-
-                    for enemy in enemies:
-                        enemy.move(grid_cells) # Update the enemy positions
-
-                    update_enemy_paths(enemies, grid_cells, player) # Update enemy paths if needed
-                    resolve_collisions(enemies) # Resolve collisions if needed
-                                    
-                else:
-                    start_time = time.time() # Start the timer
-                    if dfs:
-                        search_path = dfs_search(grid_cells, grid_cells[0], selected_cell)
-                        algo_time = time.time() - start_time
-                        results.append([["DFS", len(search_path), f"{algo_time:.5f}s"]])
-                        visualise_path(search_path)
-                    elif bfs:
-                        search_path = bfs_search(grid_cells, grid_cells[0], selected_cell)
-                        algo_time = time.time() - start_time
-                        results.append([["BFS", len(search_path), f"{algo_time:.5f}s"]])
-                        visualise_path(search_path)
-                    elif ucs:
-                        search_path = ucs_search(grid_cells, grid_cells[0], selected_cell)
-                        algo_time = time.time() - start_time
-                        results.append([["UCS", len(search_path), f"{algo_time:.5f}s"]])
-                        visualise_path(search_path)
-                    elif aStar:
-                        search_path = astar_corners_search(grid_cells, grid_cells[0], corners, heuristic_manhattan)
-                        algo_time = time.time() - start_time
-                        results.append([["A*", len(search_path), f"{algo_time:.5f}s"]])
-                        visualise_aStar()
-                    print(results[0])
-
-            pygame.draw.rect(screen, pygame.Color('darkslategray'), (current_cell.x + 2, current_cell.y + 2, tile - 2, tile + 2))
-            
-            for enemy in [enemy1, enemy2, enemy3]:
-                enemy.draw(screen)
-                enemy.move(grid_cells)
-
-            player.draw(screen) # Drawing the player
-
-            for cell in grid_cells:
-                cell.set_cost(enemies)
-
-            start_cell = grid_cells[player.y * columns + player.x]
+        maze_filename = os.path.join(maze_folder, f"{size}_maze.json")
         
-            draw_grid(grid_cells, player, [enemy1, enemy2, enemy3])
+        with open (maze_filename, "w") as f:
+            json.dump(maze_info, f, indent=2)
 
-        if selected_cell.highlight():
-            pygame.draw.rect(screen, pygame.Color('coral2'), (selected_cell.x + 2, selected_cell.y + 2, tile - 4, tile + 4))
+        print(f"Saved {size} maze to {maze_filename}.")
 
-    pygame.display.update() # Updates the display surface so anything drawn inside the loop is displayed to the player
-    clock.tick(60)
+        overall_results[size] = {}
+
+        # Defining the start and goal cells for non-A*
+        start_cell = maze[0]
+        goal_cell = maze[-1]
+
+        # Defining the four corners for A*
+        top_left = maze[0]
+        top_right = maze[cols - 1]
+        bottom_left = maze[(rows - 1) * cols]
+        bottom_right = maze[-1]
+        corners = [top_left, top_right, bottom_left, bottom_right]
+
+        for algo_name, algo_func in algorithms.items():
+            print(f"Running {algo_name} experiments for {size} maze.")
+
+            algo_results = []
+
+            for run in range(100):
+                run_start = time.time()
+
+                if algo_name.startswith("A*_"):
+                    path = algo_func(maze, top_left, goal_cell, cols, rows, corners)
+                else:
+                    path = algo_func(maze, start_cell, goal_cell, cols, rows)
+
+            run_elapsed = time.time() - run_start
+
+            path_length = len(path) if path else None
+
+            algo_results.append({
+                "run": run + 1,
+                "time": run_elapsed,
+                "path_length": path_length
+            })
+
+            overall_results[size][algo_name] = algo_results
+            print(f"Completed {algo_name} experiments for {size} maze.")
+
+        # Saving each experiment result as a JSON file
+        result_filename = os.path.join(experiments_folder, "results.json")
+            
+        with open(result_filename, "w") as f:
+            json.dump(overall_results, f, indent = 2)
+        print(f"Saved overall results in {result_filename}")
+
+        # Setting up a global results file
+        global_result_filename = os.path.join(experiments_folder, "results_all.json")
+        with open(global_result_filename, "w") as f:
+            json.dump(overall_results, f, indent=2)
+        print(f"Overall global results saved in {global_result_filename}.")
+
+def main():
+    run_experiments()
+
+    small_width, small_height = 321, 321 # Small maze size
+    cols = small_width // tile
+    rows = small_height // tile
+
+    maze = generate_maze(cols, rows)
+
+    add_extra_paths(maze, columns, rows, extra_paths=10)
+
+    # Solving the maze using DFS search
+    path = dfs_search(maze, maze[0], maze[-1], cols, rows)
+
+    visualise_maze(maze, cols, rows, tile, path)
+
+if __name__ == "__main__":
+    main()
