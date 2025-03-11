@@ -18,51 +18,10 @@ tile = 32
 
 pygame.init()
 pygame.font.init()
+font = pygame.font.SysFont("Arial", 18)
 
-# def visualise_maze(maze, columns, rows, tile, path=None):
-#     pygame.init()
-
-#     screen = pygame.display.set_mode(columns * tile, rows * tile)
-
-#     pygame.display.set_caption('Maze Game')
-
-#     clock = pygame.time.Clock()
-
-#     pygame.font.init()
-
-#     font = pygame.font.SysFont("Arial", 50)
-
-#     start_time = time.time()
-
-#     running = True
-
-#     while running:
-#         for event in pygame.event.get():
-#             if event.type == pygame.QUIT:
-#                 running = False
-
-#         screen.fill(pygame.Color("black"))
-
-#         for cell in maze:
-#             cell.draw(screen)
-
-#         # Highlight the solution path if there is one
-#         if path:
-#             for cell in path:
-#                 pygame.draw.rect(screen, pygame.Color("coral"), (cell.x * tile + 2, cell.y * tile + 2, tile - 4, tile - 4))
-
-#         # Displaying the timer
-#         elapsed_time = time.time() - start_time
-#         timer_text = font.render(f"Time: {elapsed_time:.2f}s", True, pygame.Color("white"))
-#         screen.blit(timer_text, (10, 10))
-
-#         pygame.display.update()
-#         clock.tick(60)
-
-#         if elapsed_time > 5:
-#             running = False
-
-#     pygame.quit()
+columns = 0
+rows = 0
 
 """ def select_cell(mouse_pos):
     global selected_cell, grid_cells
@@ -92,13 +51,13 @@ class Cell:
     def to_dict(self):
         return {"x": self.x, "y": self.y, "walls": self.walls}
     
-    def draw_current_cell(self):
+    def draw_current_cell(self, screen):
         x, y = self.x * tile, self.y * tile
-        pygame.draw.rect(screen, pygame.Color('darkorange'), (x + 2, y + 2, tile - 2, tile + 2))
+        pygame.draw.rect(screen, pygame.Color('darkorange'), (x + 2, y + 2, tile - 2, tile - 2))
     
     # Drawing cell walls
-    def draw(self):
-        x, y = (self.x * tile), (self.y * tile)
+    def draw(self, screen):
+        x, y = self.x * tile, self.y * tile
 
         if self.walls['top']:
             pygame.draw.line(screen, pygame.Color('green'), (x, y), (x + tile, y), self.thickness)
@@ -108,7 +67,7 @@ class Cell:
             pygame.draw.line(screen, pygame.Color('green'), (x + tile, y + tile), (x, y + tile), self.thickness)
         if self.walls['left']:
             pygame.draw.line(screen, pygame.Color('green'), (x, y + tile), (x, y), self.thickness)
-
+    
     def get_rects(self):
         rects = []
         x, y = (self.x * tile), (self.y * tile)
@@ -119,9 +78,9 @@ class Cell:
         if self.walls['bottom']:
             rects.append(pygame.Rect((x, y + tile), (tile, self.thickness)))
         if self.walls['left']:
-            rects.append(pygame.Rect((x, y), (self.thickness), tile))
+            rects.append(pygame.Rect((x, y), (self.thickness, tile)))
         return rects
-
+    
     def check_cell(self, x, y, grid_cells):
         find_index = lambda x, y: x + y * columns
         if (x < 0) or (x > columns - 1) or (y < 0) or (y > rows - 1):
@@ -144,11 +103,11 @@ class Cell:
             neighbours.append(left)
         return choice(neighbours) if neighbours else False
     
-    def highlight(self, color=pygame.Color('coral2')):
+    def highlight(self, screen, color=pygame.Color('coral2')):
         x, y = self.x * tile, self.y * tile
         pygame.draw.rect(screen, color, (x + 2, y + 2, tile - 4, tile - 4))
 
-    def set_cost(self, enemies):
+    def set_cost(self, enemies, columns, rows):
         # Setting the cost of the cell based on its proximity to enemies. If a cell is closer to an enemy, it has a higher cost.
         max_distance = math.sqrt(columns ** 2 + rows ** 2) # Setting the maximum possible distance in the grid for an enemy to be
         self.cost = 0 # Default cost of a cell
@@ -162,22 +121,22 @@ class Cell:
         # No ordering method has been defined for the Cell class which would allow comparison of Cell objects (needed for Uniform-Cost Search).
         return self.cost < other.cost
 
-def remove_walls(current, next):
-    dx = current.x - next.x
+def remove_walls(current, next_cell):
+    dx = current.x - next_cell.x
     if dx == 1:
         current.walls['left'] = False
-        next.walls['right'] = False
+        next_cell.walls['right'] = False
     elif dx == -1:
         current.walls['right'] = False
-        next.walls['left'] = False
-
-    dy = current.y - next.y
+        next_cell.walls['left'] = False
+        
+    dy = current.y - next_cell.y
     if dy == 1:
         current.walls['top'] = False
-        next.walls['bottom'] = False
+        next_cell.walls['bottom'] = False
     elif dy == -1:
         current.walls['bottom'] = False
-        next.walls['top'] = False
+        next_cell.walls['top'] = False
 
 # Getting a cell's coordinates
 def get_cell(grid_cells, x, y, columns, rows):
@@ -185,7 +144,12 @@ def get_cell(grid_cells, x, y, columns, rows):
         return grid_cells[y * columns + x]
     return None
 
-def visual_generate_maze(columns, rows, tile, screen, clock):
+def visual_generate_maze(columns_, rows_, screen, clock):
+    global columns, rows
+    
+    columns = columns_
+    rows = rows_
+    
     grid = [Cell(x, y) for y in range(rows) for x in range(columns)]
 
     current = grid[0]
@@ -236,10 +200,10 @@ def visual_generate_maze(columns, rows, tile, screen, clock):
         screen.fill(pygame.Color("darkslategray"))
 
         for cell in grid:
-            cell.draw()
+            cell.draw(screen)
 
         # Highlighting the current cell
-        current.highlight(pygame.Color("darkorange"))
+        current.highlight(screen, pygame.Color("darkorange"))
 
         pygame.display.update()
 
@@ -258,15 +222,13 @@ def add_extra_paths(grid, columns, rows, extra_paths=10):
         neighbours = []
         x, y = cell.x, cell.y
         if y > 0:
-            neighbours.append(get_cell(grid, x, y - 1, columns, rows)) # Top
+            neighbours.append(get_cell(grid, x, y - 1, columns, rows)) 
         if x < columns - 1:
-            neighbours.append(get_cell(grid, x + 1, y, columns, rows)) # Right
+            neighbours.append(get_cell(grid, x + 1, y, columns, rows)) 
         if y < rows - 1:
-            neighbours.append(get_cell(grid, x, y + 1, columns, rows)) # Bottom
+            neighbours.append(get_cell(grid, x, y + 1, columns, rows)) 
         if x > 0:
-            neighbours.append(get_cell(grid, x - 1, y, columns, rows)) # Left
-
-        # Randomly select a neighbouring cell and remove the walls if they're still up
+            neighbours.append(get_cell(grid, x - 1, y, columns, rows)) 
         if neighbours:
             neighbour = random.choice(neighbours)
 
@@ -286,12 +248,6 @@ def add_extra_paths(grid, columns, rows, extra_paths=10):
                     cell.walls["left"] = False
                     neighbour.walls["right"] = False
 
-# grid_cells = generate_maze(columns, rows)
-# current_cell = grid_cells[0]
-# stack = []
-# paths_removed = 0
-# maze_complete = False
-
 class Player:
     def __init__(self, x, y):
         self.x, self.y = x, y
@@ -308,12 +264,11 @@ class Player:
         new_x, new_y = self.x + dx, self.y + dy
 
         # Checking if movement is within bounds
-        if not ((0 <= new_x < columns) and (0 <= new_y < rows)):
+        if not (0 <= new_x < columns and 0 <= new_y < rows):
                 return # Ignore move
 
         # Checking if the new cell has potentially blocked movement
         current_cell = grid_cells[self.y * columns + self.x]
-        target_cell = grid_cells[new_y * columns + new_x]
 
         if dx == 1 and not current_cell.walls["right"]: # Moving right
             self.x = new_x
@@ -330,53 +285,72 @@ class Player:
 
     def follow_path(self):
         if self.path: # Checks if there is a path
-            next_cell = self.path[0] # Gets the next cell to move to
+            next_cell = self.path.pop(0) # Gets the next cell to move to
             
-            self.move(next_cell.x - self.x, next_cell.y - self.y, grid_cells) # Move the player by calculating the difference in x and y
-        
-            if self.x == next_cell.x and self.y == next_cell.y: # Check if the player reached the next cell
-                self.path.pop(0) # Remove the cell from the list as it doesn't need to be moved to anymore
+            self.x, self.y = next_cell.x, next_cell.y
 
-#player = Player(current_cell.x, current_cell.y)
-        
 class Enemy:
-    def __init__(self, x, y, enemy_display):
-        #self.x, self.y = x, y
-        self.x = max(0, min(x, columns - 1))
-        self.y = max(0, min(y, rows - 1))
-        self.enemy_surf = pygame.image.load(enemy_display).convert_alpha()
+    def __init__(self, x, y, image_path, algorithm="UCS"):
+        self.x, self.y = x, y
+        self.start_x, self.start_y = x, y
+        self.enemy_surf = pygame.image.load(image_path).convert_alpha()
         self.enemy_surf = pygame.transform.scale(self.enemy_surf, (30, 30))
+
+        self.path = [] # A path for the enemy to follow
         self.last_move_time = 0 # The time of the last move (enemies moving too quickly)
         self.move_delay = 000 # Delay in milliseconds
-        self.path = [] # A path for the enemy to follow
 
+        self.algorithm = algorithm
     def draw(self, screen):
         screen.blit(self.enemy_surf, (self.x * tile, self.y * tile))
 
-    def move(self, grid_cells):
+    def move(self, grid):
         current_time = pygame.time.get_ticks()
 
-        if current_time - self.last_move_time >= self.move_delay:
-            if 0 <= self.x < columns and 0 <= self.y < rows: # So the list index is not out of range
-                
-                # Try to follow the enemy path if there is one
-                if self.path:
-                    next_cell = self.path.pop(0)
-                    self.x, self.y = next_cell.x, next_cell.y
+        if self.path and current_time - self.last_move_time >= self.move_delay:
+            
+            next_cell = self.path.pop(0)
+
+            self.x, self.y = next_cell.x, next_cell.y
 
             self.last_move_time = current_time
 
-    def calculate_path(self, grid_cells, player):
-        if not (0 <= self.x < columns and 0 <= self.y < rows):
-            return
-        start = grid_cells[self.y * columns + self.x]
-        goal = grid_cells[player.y * columns + player.x]
-        if bfs:
-            self.path = bfs_search(grid_cells, start, goal)
-        elif dfs:
-            self.path = dfs_search(grid_cells, start, goal)
-        elif ucs:
-            self.path = ucs_search(grid_cells, start, goal)
+    def calculate_path(self, grid, target):
+        start_cell = get_cell(grid, self.x, self.y, columns, rows)
+        target_cell = get_cell(grid, target.x, target.y, columns, rows)
+        
+        if self.algorithm == "A*":
+            self.path = astar_search(grid, start_cell, target_cell, heuristic_enemy)
+        else:
+            self.path = ucs_search(grid, start_cell, target_cell)
+
+def heuristic_enemy(cell, goal):
+    return abs(cell.x - goal.x) + abs(cell.y - goal.y)
+
+def astar_search(grid, start, goal, heuristic):
+    open_list = []
+
+    heapq.heappush(open_list, (0, start, [start]))
+
+    visited = {}
+
+    while open_list:
+        cost, current, path = heapq.heappop(open_list)
+
+        if current == goal:
+            return path
+        
+        if current in visited and visited[current] <= cost:
+            continue
+
+        visited[current] = cost
+
+        for neighbour in get_neighbours(grid, current):
+            step_cost = 1 + neighbour.cost
+            new_cost = cost + step_cost
+            heapq.heappush(open_list, (new_cost + heuristic(neighbour, goal), neighbour, path + [neighbour]))
+
+        return []
 
 def update_enemy_paths(enemies, grid_cells, player):
     for enemy in enemies:
@@ -400,23 +374,22 @@ def random_cell(grid_cells, count, excluded_cells):
 
 # Search algorithms
 
-def get_neighbours(grid, cell, columns, rows):
+def get_neighbours(grid, cell):
     neighbours = []
 
     x, y = cell.x, cell.y
 
-    if not cell.walls["top"] and y > 0:
-        neighbours.append(grid[(y - 1) * columns + x])
-    if not cell.walls["right"] and x < columns - 1:
-        neighbours.append(grid[y  * columns + (x + 1)])
-    if not cell.walls["bottom"] and y < rows - 1:
-        neighbours.append(grid[(y + 1) * columns + x])
-    if not cell.walls["left"] and x > 0:
-        neighbours.append(grid[y * columns + (x - 1)])
-            
-    return neighbours
-    
-def dfs_search(grid, start, goal, columns, rows):
+    if not cell.walls["top"]:
+        neighbours.append(get_cell(grid, x, y - 1, columns, rows))
+    if not cell.walls["right"]:
+        neighbours.append(get_cell(grid, x + 1, y, columns, rows))
+    if not cell.walls["bottom"]:
+        neighbours.append(get_cell(grid, x, y + 1, columns, rows))
+    if not cell.walls["left"]:
+        neighbours.append(get_cell(grid, x - 1, y, columns, rows))
+    return [n for n in neighbours if n is not None]
+
+def dfs_search(grid, start, goal):
     stack = [(start, [start])] # Stack the paths to be explored. (Priority, current cell, path)
     visited = set() # A set to track the visited cells
 
@@ -431,13 +404,13 @@ def dfs_search(grid, start, goal, columns, rows):
 
         visited.add(current) 
 
-        for neighbour in get_neighbours(grid, current, columns, rows):
+        for neighbour in get_neighbours(grid, current):
             if neighbour not in path and neighbour not in visited:
                 stack.append((neighbour, path + [neighbour]))
 
     return [] # If no path is found, return an empty one
 
-def bfs_search(grid, start, goal, columns, rows):
+def bfs_search(grid, start, goal):
 
     queue = deque([(start, [start])])
     visited = set()
@@ -452,13 +425,13 @@ def bfs_search(grid, start, goal, columns, rows):
 
         visited.add(current)
 
-        for neighbour in get_neighbours(grid, current, columns, rows):
+        for neighbour in get_neighbours(grid, current):
             if neighbour not in visited:
                 queue.append((neighbour, path + [neighbour]))
 
     return []
     
-def ucs_search(grid, start, goal, columns, rows):
+def ucs_search(grid, start, goal):
     # Min-heap to store nodes which are sorted by cost
     heap = [(0, start, [start])]
 
@@ -475,14 +448,15 @@ def ucs_search(grid, start, goal, columns, rows):
 
         visited[current] = cost
 
-        for neighbour in get_neighbours(grid, current, columns, rows):
-            heapq.heappush(heap, (cost + 1, neighbour, path + [neighbour]))
+        for neighbour in get_neighbours(grid, current):
+            step_cost = 1 + neighbour.cost # If the enemy is close, include extra cost
+            heapq.heappush(heap, (cost + step_cost, neighbour, path + [neighbour]))
 
     return []
     
 # A* four corners
 
-def astar_corners_search(grid, start, corners, heuristic, columns, rows): # Each state = tuple (current_cell, frozenset of visited_corners)
+def astar_corners_search(grid, start, corners, heuristic): # Each state = tuple (current_cell, frozenset of visited_corners)
     
     # Initilaising the start state. If the starting cell is a corner, then it will be marked as visited.
     start_visited = frozenset([start]) if start in corners else frozenset()
@@ -508,8 +482,9 @@ def astar_corners_search(grid, start, corners, heuristic, columns, rows): # Each
             return reconstruct_path(came_from, current_state)
 
         # Visit the neighbouring cells
-        for neighbour in get_neighbours(grid, current_cell, columns, rows):
-            new_cost = cost_so_far[current_state] + 1 # The cost to move to a neighbour
+        for neighbour in get_neighbours(grid, current_cell):
+            step_cost = 1 + neighbour.cost
+            new_cost = cost_so_far[current_state] + step_cost # The cost to move to a neighbour taking in to account enemy proximity
             
             new_visited = visited
 
@@ -583,25 +558,39 @@ def heuristic_euclidean(cell, visited, corners):
     return total_distance
 
 # Highlighting the cells if a search path has been found
-def animate_path(path, maze, tile, screen, clock):
-    for cell in path:
+def animate_path(player, enemies, grid, screen, clock):
+    while player.path:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 pygame.quit()
                 exit()
 
+        for enemy in enemies:
+            enemy.move(grid)
+
+        for cell in grid:
+            cell.set_cost(enemies, columns, rows)
+
+        player.follow_path()
+
         screen.fill(pygame.Color("darkslategray"))
 
-        for c in maze:
-            c.draw()
+        for cell in grid:
+            cell.draw(screen)
 
-        cell.highlight(pygame.Color("coral"))
-        
+        current_cell = get_cell(grid, player.x, player.y, columns, rows)
+
+        if current_cell:
+            current_cell.highlight(screen, pygame.Color("coral"))
+
+        player.draw(screen)
+
+        for enemy in enemies:
+            enemy.draw(screen)
+
         pygame.display.update()
 
-        clock.tick(100000)
-
-    pygame.time.delay(500) # Pausing after each path is found
+        clock.tick(10000) # Change this to speed up everything
 
 def visualise_path(path):
     if not path:
@@ -615,64 +604,40 @@ def visualise_path(path):
 
     for step in path:
         # player.follow_path()
-        step.highlight(pygame.Color("coral3"))
+        step.highlight(screen, pygame.Color("coral3"))
         draw_grid(grid_cells, player, [enemy1, enemy2, enemy3])
 
-def draw_grid(grid_cells, player, enemies):
+def draw_grid(grid_cells, player, enemies, screen):
     for cell in grid_cells:
-        cell.draw()
+        cell.draw(screen)
 
     for step in player.path:
         step.highlight(pygame.Color("coral3"))
 
     player.draw(screen)
+    
+    for enemy in enemies:
+        enemy.draw(screen)
     pygame.display.update()
 
 def euclidean_distance(x1, y1, x2, y2):
-    return math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2)
+    return math.sqrt((x2 - x1)**2 + (y2 - y1)**2)
 
 def draw_timer(screen, elapsed_time):
     timer_text = font.render(f"Time: {elapsed_time:.5f}s", True, pygame.Color('white'))
     screen.blit(timer_text, (10, 10)) # Draw the timer in the top-left corner
 
-
-#cell = choice(grid_cells)
-
-# excluded_cells = {grid_cells[0]} # {} creates a set with the selected cell
-# enemy_cells = random_cell(grid_cells, 3, excluded_cells) 
-
-# enemy1 = Enemy(enemy_cells[0].x, enemy_cells[0].y, 'Graphics/Enemies/Enemy 1/Idle (36x30).png')
-# enemy2 = Enemy(enemy_cells[1].x, enemy_cells[1].y, 'Graphics/Enemies/Enemy 2/Idle-Run (44x30).png')
-# enemy3 = Enemy(enemy_cells[2].x, enemy_cells[2].y, 'Graphics/Enemies/Enemy 3/Idle (40x48).png')
-
-# corners = [
-#     grid_cells[columns-1], # Top right
-#     grid_cells[columns * (rows-1) + (columns-1)], # Bottom right
-#     grid_cells[columns * (rows-1)], # Bottom left
-#     grid_cells[0] # Returning to the top left
-# ]
-
 # Running experiments
 def run_experiments():
-    # Setting maze parameters based on the size
-    maze_sizes = {"small": (321, 321),
-                  "medium": (545, 545),
-                  "large": (865, 865)
-    }
+    global screen, clock, columns, rows, player
+    
+    random.seed(42)
+
+    maze_sizes = {"small": (321, 321), "medium": (545, 545), "large": (865, 865)}
 
     overall_results = {}
     experiments_folder = "experiments"
     os.makedirs(experiments_folder, exist_ok=True)
-
-    algorithms = {
-        "DFS": dfs_search,
-        "BFS": bfs_search,
-        "UCS": ucs_search,
-        "A*_Manhattan": lambda grid, start, goal, cols, rows, corners: astar_corners_search(grid, start, corners, heuristic_manhattan, cols, rows),
-        "A*_Euclidean": lambda grid, start, goal, cols, rows, corners: astar_corners_search(grid, start, corners, heuristic_euclidean, cols, rows)
-    }
-    
-    global screen, clock 
 
     for size, (maze_width, maze_height) in maze_sizes.items():
         cols = maze_width // tile
@@ -688,7 +653,7 @@ def run_experiments():
         clock = pygame.time.Clock()
 
         # Generating the maze for each maze size but only once
-        maze = visual_generate_maze(cols, rows, tile, screen, clock)
+        maze = visual_generate_maze(cols, rows, screen, clock)
 
         add_extra_paths(maze, cols, rows, extra_paths=10)
 
@@ -706,6 +671,20 @@ def run_experiments():
 
         print(f"Saved {size} maze to {maze_filename}.")
 
+        # Initialising enemies
+        excluded_cells = {maze[0]} # Excluding the first cell
+        enemy_cells = random_cell(maze, 3, excluded_cells) 
+
+        enemy1 = Enemy(enemy_cells[0].x, enemy_cells[0].y, 'Graphics/Enemies/Enemy 1/Idle (36x30).png', algorithm = "UCS")
+        enemy2 = Enemy(enemy_cells[1].x, enemy_cells[1].y, 'Graphics/Enemies/Enemy 2/Idle-Run (44x30).png', algorithm = "UCS")
+        enemy3 = Enemy(enemy_cells[2].x, enemy_cells[2].y, 'Graphics/Enemies/Enemy 3/Idle (40x48).png', algorithm = "UCS")
+
+        enemies = [enemy1, enemy2, enemy3]
+
+        # Updating the cost of each cell
+        for cell in maze:
+            cell.set_cost(enemies, cols, rows)
+
         overall_results[size] = {}
 
         # Defining the start and goal cells for non-A*
@@ -719,12 +698,28 @@ def run_experiments():
         bottom_right = maze[-1]
         corners = [top_left, top_right, bottom_left, bottom_right]
 
+        player = Player(start_cell.x, start_cell.y)
+        algorithms = {
+            "DFS": lambda grid, start, goal, cols, rows, corners=None: dfs_search(grid, start, goal),
+            "BFS": lambda grid, start, goal, cols, rows, corners=None: bfs_search(grid, start, goal),
+            "UCS": lambda grid, start, goal, cols, rows, corners=None: ucs_search(grid, start, goal),
+            "A*_Manhattan": lambda grid, start, goal, cols, rows, corners: astar_corners_search(grid, start, corners, heuristic_manhattan),
+            "A*_Euclidean": lambda grid, start, goal, cols, rows, corners: astar_corners_search(grid, start, corners, heuristic_euclidean)
+        }
+        
         for algo_name, algo_func in algorithms.items():
             print(f"Running {algo_name} experiments for {size} maze.")
 
             algo_results = []
 
             for run in range(1, 101):
+                enemy_targets = [top_right, bottom_left, bottom_right]
+                for enemy, target in zip(enemies, enemy_targets):
+                    enemy.x = enemy.start_x
+                    enemy.y = enemy.start_y
+                    enemy.last_move_time = 0
+                    enemy.calculate_path(maze, target)
+
                 run_start = time.time()
 
                 if algo_name.startswith("A*_"):
@@ -752,7 +747,9 @@ def run_experiments():
 
                 # Animating the search path
                 if path:
-                    animate_path(path, maze, tile, screen, clock)
+                    player.path = path.copy()
+
+                    animate_path(player, enemies, maze, screen, clock)
 
             overall_results[size][algo_name] = algo_results
             print(f"Completed {algo_name} experiments for {size} maze.")
