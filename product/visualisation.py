@@ -23,6 +23,11 @@ font = pygame.font.SysFont("Arial", 18)
 columns = 0
 rows = 0
 
+screen = pygame.display.set_mode((800, 600))
+
+strawberry_img = pygame.image.load('Graphics/Items/Fruits/Strawberry.png').convert_alpha()
+strawberry_img = pygame.transform.scale(strawberry_img, (tile - 4, tile - 4))
+
 """ def select_cell(mouse_pos):
     global selected_cell, grid_cells
 
@@ -40,6 +45,8 @@ class Cell:
         self.visited = False
         self.thickness = 4
         self.cost = 0 # This is the default cost of traversing to a cell
+
+        self.has_item = True # Whether a cell has an item
 
     # So it can be used in sets/dictionaries
     def __hash__(self):
@@ -106,6 +113,13 @@ class Cell:
     def highlight(self, screen, color=pygame.Color('coral2')):
         x, y = self.x * tile, self.y * tile
         pygame.draw.rect(screen, color, (x + 2, y + 2, tile - 4, tile - 4))
+
+    def draw_item(self, screen, item_img):
+        # Drawing the strawberry if it has not been collected
+        x = self.x * tile + (tile - item_img.get_width()) // 2
+        y = self.y * tile + (tile - item_img.get_height()) // 2
+
+        screen.blit(item_img, (x, y))
 
     def set_cost(self, enemies, columns, rows):
         # Setting the cost of the cell based on its proximity to enemies. If a cell is closer to an enemy, it has a higher cost.
@@ -201,6 +215,10 @@ def visual_generate_maze(columns_, rows_, screen, clock):
 
         for cell in grid:
             cell.draw(screen)
+
+            # If the item is still there (if the cell hasn't been visited)
+            if cell.has_item:
+                cell.draw_item(screen, strawberry_img)
 
         # Highlighting the current cell
         current.highlight(screen, pygame.Color("darkorange"))
@@ -330,12 +348,12 @@ def heuristic_enemy(cell, goal):
 def astar_search(grid, start, goal, heuristic):
     open_list = []
 
-    heapq.heappush(open_list, (0, start, [start]))
+    heapq.heappush(open_list, (heuristic(start, goal), 0, start, [start]))
 
     visited = {}
 
     while open_list:
-        cost, current, path = heapq.heappop(open_list)
+        priority, cost, current, path = heapq.heappop(open_list)
 
         if current == goal:
             return path
@@ -346,11 +364,14 @@ def astar_search(grid, start, goal, heuristic):
         visited[current] = cost
 
         for neighbour in get_neighbours(grid, current):
-            step_cost = 1 + neighbour.cost
+            step_cost = 1
+            
             new_cost = cost + step_cost
-            heapq.heappush(open_list, (new_cost + heuristic(neighbour, goal), neighbour, path + [neighbour]))
 
-        return []
+            new_priority = new_cost + heuristic(neighbour, goal)
+            heapq.heappush(open_list, (new_priority, new_cost, neighbour, path + [neighbour]))
+
+    return []
 
 def update_enemy_paths(enemies, grid_cells, player):
     for enemy in enemies:
@@ -454,6 +475,31 @@ def ucs_search(grid, start, goal):
 
     return []
     
+def greedy_search(grid, start, goal, heuristic=lambda cell, goal: abs(cell.x - goal.x) + abs(cell.y - goal.y)):
+
+    open_list = []
+
+    heapq.heappush(open_list, (heuristic(start, goal), start, [start]))
+
+    visited = set()
+
+    while open_list:
+        h, current, path = heapq.heappop(open_list)
+
+        if current == goal:
+            return path
+        
+        if current in visited:
+            continue
+
+        visited.add(current)
+
+        for neighbour in get_neighbours(grid, current):
+            if neighbour not in visited:
+                heapq.heappush(open_list, (heuristic(neighbour, goal), neighbour, path + [neighbour]))
+
+    return []
+
 # A* four corners
 
 def astar_corners_search(grid, start, corners, heuristic): # Each state = tuple (current_cell, frozenset of visited_corners)
@@ -475,10 +521,10 @@ def astar_corners_search(grid, start, corners, heuristic): # Each state = tuple 
     while open_list:
         # Pop the cell with the lowest cost
         current_priority, current_state = heapq.heappop(open_list)
-        current_cell, visited = current_state
+        current_cell, visited_set = current_state
 
         # If all corners are visited, reconstruct the path
-        if visited == goal_visited:
+        if visited_set == goal_visited:
             return reconstruct_path(came_from, current_state)
 
         # Visit the neighbouring cells
@@ -486,10 +532,10 @@ def astar_corners_search(grid, start, corners, heuristic): # Each state = tuple 
             step_cost = 1 + neighbour.cost
             new_cost = cost_so_far[current_state] + step_cost # The cost to move to a neighbour taking in to account enemy proximity
             
-            new_visited = visited
+            new_visited = visited_set
 
             if neighbour in corners:
-                new_visited = visited.union({neighbour})
+                new_visited = visited_set.union({neighbour})
 
             next_state = (neighbour, new_visited)
 
@@ -557,6 +603,82 @@ def heuristic_euclidean(cell, visited, corners):
 
     return total_distance
 
+# Item collection functions
+
+# Generating a full path to get to every cell using A*
+def astar_collect_items(grid, start_cell):
+
+    remaining = set(grid)
+
+    if start_cell in remaining:
+        remaining.remove(start_cell)
+
+    overall_path = [start_cell]
+
+    current = start_cell
+
+    while remaining:
+        best_path = None
+        best_length = float('inf')
+        best_target = None
+
+        for target in remaining:
+            path = astar_search(grid, current, target, lambda cell, goal: abs(cell.x - goal.x) + abs(cell.y - goal.y))
+
+            if path and len(path) < best_length:
+
+                best_length = len(path)
+
+                best_path = path
+
+                best_target = target
+
+        if best_path is None:
+            break
+
+        overall_path.extend(best_path[1:]) # Don't duplicate the current cell
+
+        current = best_target
+
+        remaining.remove(best_target)
+
+    return overall_path
+
+# Greedy best-first search to get to every cell
+def greedy_collect_items(grid, start_cell):
+
+    remaining = set(grid)
+
+    if start_cell in remaining:
+        remaining.remove(start_cell)
+
+    overall_path = [start_cell]
+
+    current = start_cell
+
+    while remaining:
+        best_path = None
+        best_length = float('inf')
+        best_target = None
+
+        for target in remaining:
+            path = greedy_search(grid, current, target)
+
+            if path and len(path) < best_length:
+                best_length = len(path)
+                best_path = path
+                best_target = target
+
+        if best_path is None:
+            break
+
+        overall_path.extend(best_path[1:])
+        current = best_target
+
+        remaining.remove(best_target)
+
+    return overall_path
+    
 # Highlighting the cells if a search path has been found
 def animate_path(player, enemies, grid, screen, clock):
     while player.path:
@@ -573,10 +695,18 @@ def animate_path(player, enemies, grid, screen, clock):
 
         player.follow_path()
 
+        # If player goes to a cell with an item, collect the item
+        current_cell = get_cell(grid, player.x, player.y, columns, rows)
+
+        if current_cell and current_cell.has_item:
+            current_cell.has_item = False
+
         screen.fill(pygame.Color("darkslategray"))
 
         for cell in grid:
             cell.draw(screen)
+            if cell.has_item:
+                cell.draw_item(screen, strawberry_img)
 
         current_cell = get_cell(grid, player.x, player.y, columns, rows)
 
@@ -610,6 +740,8 @@ def visualise_path(path):
 def draw_grid(grid_cells, player, enemies, screen):
     for cell in grid_cells:
         cell.draw(screen)
+        if cell.has_item:
+            cell.draw_item(screen, strawberry_img)
 
     for step in player.path:
         step.highlight(pygame.Color("coral3"))
@@ -753,6 +885,46 @@ def run_experiments():
 
             overall_results[size][algo_name] = algo_results
             print(f"Completed {algo_name} experiments for {size} maze.")
+
+        # Collecting items using A* and greedy search
+        for algo_label, collect_func in [("A*_Items", astar_collect_items), ("Greedy_Items", greedy_collect_items)]:
+            print(f"Running {algo_label} experiments for {size} maze.")
+
+            items_algo_results = []
+
+            for run in range(1, 101):
+
+                # Resetting all the cells to their original state so they have their strawberry item
+                for cell in maze:
+                    cell.has_item = True
+
+                # Restting the player to the start cell
+                player.x =start_cell.x
+                player.y = start_cell.y
+
+                run_start = time.time()
+
+                path = collect_func(maze, start_cell)
+
+                run_elapsed = time.time() - run_start
+
+                path_length = len(path) if path else None
+
+                experiment_data = {"run": run, "time": run_elapsed, "path_length": path_length}
+
+                experiment_filename = os.path.join(maze_folder, f"experiment_{algo_label}_{size}_{run}.json")
+
+                with open(experiment_filename, "w") as f:
+                    json.dump(experiment_data, f, indent=2)
+
+                items_algo_results.append(experiment_data)
+
+                if path:
+                    player.path = path.copy()
+                    animate_path(player, enemies, maze, screen, clock)
+
+            overall_results[size][algo_label] = items_algo_results
+            print(f"Completed {algo_label} experiments for {size} maze.")
 
         # Saving each experiment result as a JSON file
         results_filename = os.path.join(experiments_folder, f"results_{size}.json")
