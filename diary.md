@@ -1,5 +1,8 @@
 # Diary
 
+## 3 Mar - 18 Mar
+What I did: Formatted and logged experiments using JSON. Adding items to cells. Implementing A* and Greedy Search to collect all items in as few steps as possible. Experiments run automatically without user input.
+
 ## 24 Feb - 2 Mar
 What I did: Completion of A*.
 Next steps: Formatted log.
