@@ -316,9 +316,12 @@ class Enemy:
 
         self.path = [] # A path for the enemy to follow
         self.last_move_time = 0 # The time of the last move (enemies moving too quickly)
-        self.move_delay = 000 # Delay in milliseconds
+        self.move_delay = 500 # Delay in milliseconds
 
         self.algorithm = algorithm
+
+        self.last_direction = None # Recording the last move to stop the enemy from undoing their previous move
+
     def draw(self, screen):
         screen.blit(self.enemy_surf, (self.x * tile, self.y * tile))
 
@@ -329,18 +332,69 @@ class Enemy:
             
             next_cell = self.path.pop(0)
 
+            # Determining move direction based on the difference
+            dx = next_cell.x - self.x
+            dy = next_cell.y - self.y
+
+            if dx == 1:
+                self.last_direction = "East"
+
+            elif dx == -1:
+                self.last_direction = "West"
+
+            elif dy == 1:
+                self.last_direction = "South"
+
+            elif dy == -1:
+                self.last_direction = "North"
+
             self.x, self.y = next_cell.x, next_cell.y
 
             self.last_move_time = current_time
 
-    def calculate_path(self, grid, target):
-        start_cell = get_cell(grid, self.x, self.y, columns, rows)
-        target_cell = get_cell(grid, target.x, target.y, columns, rows)
-        
-        if self.algorithm == "A*":
-            self.path = astar_search(grid, start_cell, target_cell, heuristic_enemy)
+    # Wandering for enemies
+    def calculate_random_move(self, grid):
+        current_cell = get_cell(grid, self.x, self.y, columns, rows)
+        neighbours = get_neighbours(grid, current_cell)
+
+        # Filtering out the opposite move if it ispossible
+        if self.last_direction is not None:
+            opposite = {'North': 'South', 'South': 'North', 'East': 'West', 'West': 'East'}
+
+            # Determining the cell corresponding to the opposite move
+            offsets = {'North': (0, -1), 'South': (0, 1), 'East': (1, 0), 'West': (-1, 0)}
+
+            opp_direction = opposite[self.last_direction]
+            opp_offset = offsets[opp_direction]
+
+            opposite_cell = get_cell(grid, self.x + opp_offset[0], self.y + opp_offset[1], columns, rows)
+    
+            if opposite_cell in neighbours and len(neighbours) > 1:
+                neighbours.remove(opposite_cell)
+
+        if neighbours:
+            self.path = [random.choice(neighbours)]
         else:
-            self.path = ucs_search(grid, start_cell, target_cell)
+            self.path = []
+
+    def calculate_path(self, grid, target):
+        # If the enemy is too close to the player then move away from the player
+        if euclidean_distance(self.x, self.y, player.x, player.y) < 3:
+            current_cell = get_cell(grid, self.x, self.y, columns, rows)
+            neighbours = get_neighbours(grid, current_cell)
+
+            # Choosing the neighbour that gets the enemy away from the player
+            if neighbours:
+                target_cell = max(neighbours, key=lambda cell: euclidean_distance(cell.x, cell.y, player.x, player.y))
+                self.path = [target_cell]
+
+            else:
+                self.path = []
+        
+        else:
+            start_cell = get_cell(grid, self.x, self.y, columns, rows)
+            target_cell = get_cell(grid, target.x, target.y, columns, rows)
+            self.path = astar_search(grid, start_cell, target_cell, heuristic_enemy)
 
 def heuristic_enemy(cell, goal):
     return abs(cell.x - goal.x) + abs(cell.y - goal.y)
@@ -720,7 +774,7 @@ def animate_path(player, enemies, grid, screen, clock):
 
         pygame.display.update()
 
-        clock.tick(10000) # Change this to speed up everything
+        clock.tick(60) # Change this to speed up everything
 
 def visualise_path(path):
     if not path:
@@ -758,6 +812,111 @@ def euclidean_distance(x1, y1, x2, y2):
 def draw_timer(screen, elapsed_time):
     timer_text = font.render(f"Time: {elapsed_time:.5f}s", True, pygame.Color('white'))
     screen.blit(timer_text, (10, 10)) # Draw the timer in the top-left corner
+
+#Computing the Manhattan distance between two positions
+def manhattanDistance(pos1, pos2):
+    return abs(pos1[0] - pos2[0]) + abs(pos1[1] - pos2[1])
+
+# Reflex agent for a maze game with multiple agents, trying to visit all cells while avoiding opponents. If the agent gets too close, avoid a move that brings the player closer to the agent.
+class ReflexAgent:
+
+    def __init__(self, index=0):
+        self.index = index
+        self.visited = set() # Tracking visited hashable positions
+
+    # Returning the chosen action per term
+    def getAction(self, gameState):
+
+        # Getting the current position of the agent and marking it as visited
+        currentPosition = gameState.getAgentPosition(self.index)
+        self.visited.add(currentPosition)
+
+        # Getting legal moves for the agent
+        legalMoves = gameState.getLegalActions(self.index)
+        if not legalMoves:
+            return "Stop" # If there are no legal moves
+        
+        # Choosing a random move as the player keeps getting trapped by enenmies
+        if random.random() < 0.1:
+            return random.choice(legalMoves)
+        
+        # Scoring the possible moves using the evaluation function
+        scores = [self.evaluation(gameState, action) for action in legalMoves]
+        bestScore = max(scores)
+
+        # Choosing between the moves that have the best score
+        bestIndices = [i for i in range(len(scores)) if scores[i] == bestScore]
+        chosenIndex = random.choice(bestIndices)
+        chosenAction = legalMoves[chosenIndex]
+
+        return chosenAction
+    
+    # Looking at a potential action by determining the result before it is enacted by looking at the Manhattan distance and the possible penalty if it is moved closer to an opponent
+    def evaluation(self, gameState, action):
+
+        # Getting the chosen game state after the action has been taken
+        successor = gameState.generateSuccessor(self.index, action)
+        newPosition = successor.getAgentPosition(self.index)
+
+        # Getting the cell corresponding to the new position
+        current_cell = get_cell(gameState.maze, newPosition[0], newPosition[1], columns, rows)
+
+        # Determining the distance to the nearest unvisited cell
+        allCells = successor.getAllCells() # Listing all the cells in the maze
+
+        # Computing the effective distance as the Reflex Agent was not smart enough to take walls in to account
+        def effective_distance(pos):
+            # Manhattan distance
+            d = manhattanDistance(newPosition, pos)
+            penalty = 0
+
+            # Determining the horizontal direction
+            if newPosition[0] < pos[0]:
+                # Going right but if the right wall is closed then add a penalty
+                if current_cell.walls["right"]:
+                    penalty += 10
+
+            elif newPosition[0] > pos[0]:
+                if current_cell.walls["left"]:
+                    penalty += 10
+
+            # Determining the vertical direction.
+            if newPosition[1] < pos[1]:
+                if current_cell.walls["bottom"]:
+                    penalty += 10
+
+            elif newPosition[1] > pos[1]:
+                if current_cell.walls["top"]:
+                    penalty += 10
+                    
+            return d + penalty
+
+        unvisited = [cell for cell in allCells if cell not in self.visited]
+
+        if unvisited:
+            distances = [manhattanDistance(newPosition, cell) for cell in unvisited]
+            minDistance = min(distances)
+
+        else:
+            # If all the cells have been visited, the remaining cell must be visited so the minDistance is 0
+            minDistance = 0
+
+        # If the agent is too close to any opponents, add a penalty
+        opponentPenalty = 0
+        opponentPositions = successor.getOpponentPositions()
+        for oppPos in opponentPositions:
+            d = manhattanDistance(newPosition, oppPos)
+
+            if d == 0:
+                # If an opponent is at the same position, add a very big penalty
+                opponentPenalty += 1000
+            elif d < 3:
+                # If the opponent is close, increase the penalty so that being within 2 cells is very very very bad
+                opponentPenalty += (3 - d) * 100
+
+        # Score is high for moves with the smallest distance to unvisited cells and moves that stay far away from opponents. A lower distance/penalty gets a higher score
+        score = -minDistance - opponentPenalty
+        return score     
 
 # Running experiments
 def run_experiments():
@@ -925,6 +1084,173 @@ def run_experiments():
 
             overall_results[size][algo_label] = items_algo_results
             print(f"Completed {algo_label} experiments for {size} maze.")
+
+        print(f"Running Reflex experiments for {size} maze.")
+
+        for enemy in enemies:
+            enemy.move_delay = 500
+
+        # A GameState class which supports the Reflex Agent's decision making
+        class GameState:
+            def __init__(self, maze, player, enemies):
+                self.maze = maze
+                self.player = player
+                self.enemies = enemies
+
+            def getAgentPosition(self, index):
+                return (self.player.x, self.player.y)
+
+            def getLegalActions(self, index):
+                actions = []
+                x, y = self.player.x, self.player.y
+
+                current_cell = get_cell(maze, x, y, cols, rows)
+
+                if current_cell:
+                    if not current_cell.walls["top"]:
+                        actions.append("North")
+
+                    if not current_cell.walls["right"]:
+                        actions.append("East")
+
+                    if not current_cell.walls["bottom"]:
+                        actions.append("South")
+
+                    if not current_cell.walls["left"]:
+                        actions.append("West")
+
+                return actions
+            
+            def generateSuccessor(self, index, action):
+                new_player = Player(self.player.x, self.player.y)
+                new_player.path = self.player.path.copy()
+
+                new_state = GameState(self.maze, new_player, self.enemies)
+
+                if action == "North":
+                    new_player.move(0, -1, maze)
+
+                elif action == "South":
+                    new_player.move(0, 1, maze)
+
+                elif action == "East":
+                    new_player.move(1, 0, maze)
+
+                elif action == "West":
+                    new_player.move(-1, 0, maze)
+
+                return new_state
+
+            def getAllCells(self):
+                return [(cell.x, cell.y) for cell in maze]
+            
+            def getOpponentPositions(self):
+                return [(enemy.x, enemy.y) for enemy in self.enemies]
+            
+        reflex_results = []
+
+        # Until every cell's item is collected
+        for run in range(1, 101):
+            # Resetting the player position
+            player.x = start_cell.x
+            player.y = start_cell.y
+
+            # Resetting the item on the maze
+            for cell in maze:
+                cell.has_item = True
+
+            # New ReflexAgent
+            reflex_agent = ReflexAgent()
+            reflex_agent.visited = set()
+
+            current_cell = get_cell(maze, player.x, player.y, cols, rows)
+
+            # Collecting the starting cell's item
+            if current_cell:
+                current_cell.has_item = False
+
+            # Recording the path taken by the reflex agent
+            reflex_path = [current_cell]
+
+            max_steps = cols * rows * 8 # Preventing infinite loop
+            steps = 0
+            run_start = time.time()
+
+            # Until all the items are collected
+            while any(cell.has_item for cell in maze):
+                state = GameState(maze, player, enemies)
+
+                action = reflex_agent.getAction(state)
+
+                if action == "Stop":
+                    break
+
+                elif action == "South":
+                    player.move(0, 1, maze)
+
+                elif action == "North":
+                    player.move(0, -1, maze)
+
+                elif action == "East":
+                    player.move(1, 0, maze)
+
+                elif action == "West":
+                    player.move(-1, 0, maze)
+
+                # Marking the cell as visited
+                current_cell = get_cell(maze, player.x, player.y, cols, rows)
+
+                if current_cell and current_cell.has_item:
+                    current_cell.has_item = False
+
+                reflex_path.append(current_cell)
+
+                steps += 1
+
+                for enemy in enemies:
+                    enemy.calculate_random_move(maze)
+                    enemy.move(maze)
+                    
+                # Visualising each step.
+                screen.fill(pygame.Color("darkslategray"))
+
+                for cell in maze:
+                    cell.draw(screen)
+                    if cell.has_item:
+                        cell.draw_item(screen, strawberry_img)
+
+                current_cell = get_cell(maze, player.x, player.y, cols, rows)
+
+                if current_cell:
+                    current_cell.highlight(screen, pygame.Color("coral"))
+
+                player.draw(screen)
+
+                for enemy in enemies:
+                    enemy.draw(screen)
+
+                pygame.display.update()
+
+                clock.tick(60)
+
+            run_elapsed = time.time() - run_start
+
+            experiment_data = {"run": run, "time": run_elapsed, "path_length": len(reflex_path)}
+            experiment_filename = os.path.join(maze_folder, f"experiment_Reflex_{size}_{run}.json")
+            
+            with open(experiment_filename, "w") as f:
+                json.dump(experiment_data, f, indent=2)
+            
+            reflex_results.append(experiment_data)
+
+            # Setting and animating the player's path
+            player.path = reflex_path.copy()
+
+            animate_path(player, enemies, maze, screen, clock)
+
+        overall_results[size]["Reflex"] = reflex_results
+
+        print(f"Completed Reflex experiments for {size} maze.")
 
         # Saving each experiment result as a JSON file
         results_filename = os.path.join(experiments_folder, f"results_{size}.json")
