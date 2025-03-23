@@ -1,5 +1,7 @@
 # Diary
 
+## 18 Mar - 23 Mar
+What I did: Implemented player as a Reflex Agent. Increased Reflex Agent intelligence with wall detection. Enemy can now observe Reflex Agent and move away to assist with Reflex Agent times.
 ## 3 Mar - 18 Mar
 What I did: Formatted and logged experiments using JSON. Adding items to cells. Implementing A* and Greedy Search to collect all items in as few steps as possible. Experiments run automatically without user input.
 
