@@ -2,6 +2,7 @@
 ## [1] Coder Space, “Python Maze Generator. Depth-First Search,” YouTube, May 05, 2022. https://www.youtube.com/watch?v=Ez7U6jU0q5k (accessed Oct. 26, 2024).
 ## [2] C. Code, “The Ultimate Introduction to Pygame,” www.youtube.com, Jul. 11, 2021. https://www.youtube.com/watch?v=AY9MnQ4x3zk (accessed Oct. 16, 2024).
 
+import copy
 import heapq
 import math
 import random
@@ -308,9 +309,10 @@ class Player:
             self.x, self.y = next_cell.x, next_cell.y
 
 class Enemy:
-    def __init__(self, x, y, image_path, algorithm="UCS"):
+    def __init__(self, x, y, image_path="Graphics/Enemies/Enemy 1/Idle (36x30).png", algorithm="UCS"):
         self.x, self.y = x, y
         self.start_x, self.start_y = x, y
+        self.image_path = image_path
         self.enemy_surf = pygame.image.load(image_path).convert_alpha()
         self.enemy_surf = pygame.transform.scale(self.enemy_surf, (30, 30))
 
@@ -351,6 +353,26 @@ class Enemy:
             self.x, self.y = next_cell.x, next_cell.y
 
             self.last_move_time = current_time
+
+    def adversarial_move(self, dx, dy, grid_cells):
+        new_x, new_y = self.x + dx, self.y + dy
+
+        if not (0 <= new_x < columns and 0 <= new_y < rows):
+            return
+        
+        current_cell = grid_cells[self.y * columns + self.x]
+
+        if dx == 1 and not current_cell.walls["right"]:
+                self.x = new_x
+
+        elif dx == -1 and not current_cell.walls["left"]:
+            self.x = new_x
+
+        elif dy == 1 and not current_cell.walls["bottom"]:
+            self.y = new_y
+
+        elif dy == -1 and not current_cell.walls["top"]:
+            self.y = new_y
 
     # Wandering for enemies
     def calculate_random_move(self, grid):
@@ -918,6 +940,398 @@ class ReflexAgent:
         score = -minDistance - opponentPenalty
         return score     
 
+# Game state class for minmax adversarial (multi-agent) search
+class MinmaxGameState:
+
+    # Assuming that each cell's item status is part of the state and that maze is a list of cells and each cell has "has_item"
+    def __init__(self, maze, player, opponents):
+        self.maze = maze
+        self.player = player
+        self.opponents = opponents
+
+    def getPlayerPosition(self):
+        return (self.player.x, self.player.y)
+    
+    def getOpponentPositions(self):
+        return [(op.x, op.y) for op in self.opponents]
+    
+    def getItemsPositions(self):
+        # Returning positions (x,y) for the cells which still have an item
+        return [(cell.x, cell.y) for cell in self.maze if cell.has_item]
+    
+    def getRemainingItemsCount(self):
+        return sum(1 for cell in self.maze if cell.has_item)
+    
+    # agentIndex 0 is a player and 1 and above are opponents
+    def getLegalActions(self, agentIndex):
+        actions = []
+
+        if agentIndex == 0:
+            x, y = self.player.x, self.player.y
+
+        else:
+            # Using the current position for the opponents
+            op = self.opponents[agentIndex - 1]
+            x, y = op.x, op.y
+
+        current_cell = get_cell(self.maze, x, y, columns, rows)
+
+        if current_cell:
+
+            if not current_cell.walls["top"]:
+                actions.append("North")
+
+            if not current_cell.walls["right"]:
+                actions.append("East")
+
+            if not current_cell.walls["bottom"]:
+                actions.append("South")
+
+            if not current_cell.walls["left"]:
+                actions.append("West")
+
+        return actions
+    
+    # Copying players and opponents.
+    def generateSuccessor(self, agentIndex, action):
+
+        # Cloning the maze so the changes of the items (whether they exist within a cell or not) are independent
+        new_maze = copy.deepcopy(self.maze)
+        
+        # Cloning the player using the Player class
+        new_player = Player(self.player.x, self.player.y)
+        new_player.path = self.player.path.copy()
+
+        # Cloning opponents as Enemies
+        new_opponents = []
+
+        for op in self.opponents:
+            # Using the Enemy class for opponents
+            
+            new_op = Enemy(op.x, op.y, op.image_path, algorithm=op.algorithm)
+            new_op.path = op.path.copy()
+
+            new_op.last_move_time = op.last_move_time
+
+            new_opponents.append(new_op)
+
+        # Creating a new state
+        new_state = MinmaxGameState(new_maze, new_player, new_opponents)
+
+        # Applying the action for the agent
+        if agentIndex == 0:
+
+            # For the player
+            if action == "North":
+                new_player.move(0, -1, self.maze)
+
+            elif action == "South":
+                new_player.move(0, 1, self.maze)
+
+            elif action == "East":
+                new_player.move(1, 0, self.maze)
+
+            elif action == "West":
+                new_player.move(-1, 0, self.maze)
+
+            # If there is an item, collect it :D
+            current = get_cell(new_maze, new_player.x, new_player.y, columns, rows)
+
+            if current and current.has_item:
+                current.has_item = False
+
+            return new_state # Always returning the new state
+        
+        else:
+            # For an opponent
+            op = new_state.opponents[agentIndex - 1]
+
+            if action == "North":
+                op.adversarial_move(0, -1, self.maze)
+
+            elif action == "South":
+                op.adversarial_move(0, 1, self.maze)
+
+            elif action == "East":
+                op.adversarial_move(1, 0, self.maze)
+
+            elif action == "West":
+                op.adversarial_move(-1, 0, self.maze)
+
+            return new_state
+        
+# Returns a tuple of the score and action for the current agent
+def minmax_search(state, depth, agentIndex, totalAgents):
+
+    # Terminal if the depth 0 or there are no legal moves
+    legalActions = state.getLegalActions(agentIndex)
+
+    if depth == 0 or not legalActions:
+        return evaluation_function(state), None
+    
+    # Determining the next agent and the next depth
+    nextAgent = (agentIndex + 1) % totalAgents
+    
+    if nextAgent == 0:
+        nextDepth = depth - 1
+    else:
+        nextDepth = depth
+
+    if agentIndex == 0:
+        # Maximising the player
+        bestScore = -float('inf')
+        bestAction = None
+
+        for action in legalActions:
+            successor = state.generateSuccessor(agentIndex, action)
+
+            if successor is None:
+                continue
+
+            score, _ = minmax_search(successor, nextDepth, nextAgent, totalAgents)
+
+            if score > bestScore:
+                bestScore = score
+                bestAction = action
+        
+        return bestScore, bestAction
+    
+    else:
+        # Minimise the opponent
+        bestScore = float('inf')
+        bestAction = None
+
+        for action in legalActions:
+            successor = state.generateSuccessor(agentIndex, action)
+
+            if successor is None:
+                continue
+
+            score, _ = minmax_search(successor, nextDepth, nextAgent, totalAgents)
+
+            if score < bestScore:
+                bestScore = score
+                bestAction = action
+
+        return bestScore, bestAction
+        
+# Uses the number of the remaining items, Manhattan distance to the closest remaining item, enemy proximity penalty
+def evaluation_function(state):
+
+    playerPos = state.getPlayerPosition()
+
+    items = state.getItemsPositions()
+    itemsLeft = state.getRemainingItemsCount()
+
+    if items:
+        closestItemDist = min(manhattanDistance(playerPos, itemPos) for itemPos in items)
+
+    else:
+        closestItemDist = 0
+
+    enemyPenalty = 0
+
+    for enemyPos in state.getOpponentPositions():
+        d = manhattanDistance(playerPos, enemyPos)
+        
+        if d < 3:
+            enemyPenalty += (3 - d) * 100
+
+    # I had a vertical loop which is fixed - now I have a horizontal loop. Going to make penalties specifically for the horizontal loops
+    recent_visits = state.player.path[-10:].count(playerPos)
+
+    # Loop penalty because that is a problem I face (it keeps going up and down)
+    loopPenalty = max(0, recent_visits * 200) # Trying to keep the penalty low so the player likes to explore more
+
+    recent_horizontal_visits = [pos[1] for pos in state.player.path[-6:]]
+
+    horizontalLoopPenalty = len(set(recent_horizontal_visits)) <= 2
+
+    horizontalLoopPenalty *= 300 # Increasing the horizontal loop penalty
+
+    loopPenalty += horizontalLoopPenalty
+
+    current_cell = get_cell(state.maze, playerPos[0], playerPos[1], columns, rows)
+        
+    itemBonus = 0
+    itemProximityBonus = 0
+
+    if current_cell and current_cell.has_item:
+        itemBonus = 1000
+    else:
+        for item in items:
+            distanceToItem = manhattanDistance(playerPos, item)
+            if distanceToItem < 1:
+                itemBonus += 1000
+            
+            itemProximityBonus += 50 / distanceToItem
+
+    unique_positions = len(set(state.player.path))
+    progressBonus = unique_positions * 5
+
+    # Having a lower score is better
+    score = -itemsLeft * 150 - closestItemDist * 100 - enemyPenalty - loopPenalty + itemBonus + progressBonus + itemProximityBonus
+
+    recent_positions = state.player.path[-5:]
+    if len(set(recent_positions)) < 3: # If the unique positions are less than three
+        score -= 200 # PENALTY
+
+    if playerPos in recent_positions:
+        score -=50 # Don't want to visit the same position frequently - the depth isn't large enough and will not be increased (the experiment will be too slow) so code will keep track of the visited cells
+
+    # Based on a theory that the agent does not want to collect an item because of the drop in points, this is an introduction of a reward for collecting the final item
+    if itemsLeft == 1:
+        loopPenalty = 0
+        if current_cell and current_cell.has_item:
+            score += 5000
+    else:
+        if recent_positions.count(playerPos) > 2: # Do not revisit the same cell - because it keeps looping!
+            score -= 100
+
+    stagnationPenalty = 0
+
+    # Lack of progress gives a stagnation penalty
+    if not state.getRemainingItemsCount() > 0:
+        stagnationPenalty = 500
+        score -= stagnationPenalty
+
+    score += (len(set(state.player.path)) * 50) # Reward for exploring new positions
+
+    print(score)
+    return score
+
+class MinmaxAgent:
+    def __init__(self, depth = 2):
+        self.depth = depth
+
+    # Returning the best action for agent index 0 which is the player
+    def getAction(self, state, totalAgents):
+        score, action = minmax_search(state, self.depth, 0, totalAgents)
+
+        return action
+    
+# Minmax adversarial search experiments
+def run_minmax_experiments(maze, maze_folder, cols, rows, start_cell, top_left, goal_cell, enemies, numOpponents, clock, screen):
+    # Assuming that the opponents list has numOpponents opponents
+
+    overall_minmax_results = []
+
+    # Setting up the agents where 0 is player and 1+ numOpponents are opponents
+    totalAgents = 1 + numOpponents
+
+    # Creating a MinMax agent for the player
+    minmax_agent = MinmaxAgent(depth=4)
+
+    # Running 100 experiments
+    for run in range(1, 10):
+
+        # Hiding the enemies that aren't used (because when testing they appear anyway)
+        for op in enemies[numOpponents:]:
+            op.x = -100
+            op.y = -100
+
+        # Resetting the player and opponent positions
+        player.x = start_cell.x
+        player.y = start_cell.y
+
+        # Resetting items on the maze
+        for cell in maze:
+            cell.has_item = True
+
+        # Resetting opponents positions
+        for i, op in enumerate(enemies[:numOpponents]):
+            op.x = op.start_x
+            op.y = op.start_y
+            op.last_move_time = 0
+
+        # Creating the initial state
+        state = MinmaxGameState(maze, player, enemies[:numOpponents])
+
+        minmax_path = []
+
+        max_steps = cols * rows * 4
+
+        steps = 0
+
+        run_start = time.time()
+
+        while state.getRemainingItemsCount() > 0 and steps < max_steps:
+            action = minmax_agent.getAction(state, totalAgents)
+
+            if action is None:
+                break
+
+            # Applying the action for the player turn
+            state = state.generateSuccessor(0, action)
+
+            # Recording the new player cell
+            newPos = state.getPlayerPosition()
+
+            cell = get_cell(maze, newPos[0], newPos[1], cols, rows)
+
+            minmax_path.append(cell)
+
+            # If player is on a cell, remove the item from it
+            if cell and cell.has_item:
+                cell.has_item = False
+
+            # For each opponent, choosing a random legal move
+            for agentIndex in range(1, totalAgents):
+                legal = state.getLegalActions(agentIndex)
+
+                if legal:
+                    oppAction = random.choice(legal)
+                    state = state.generateSuccessor(agentIndex, oppAction)
+
+            steps += 1
+
+            # Visualising the current state
+            screen.fill(pygame.Color("darkslategray"))
+
+            for cell in maze:
+                cell.draw(screen)
+
+                if cell.has_item:
+                    cell.draw_item(screen, strawberry_img)
+
+            current = get_cell(maze, state.getPlayerPosition()[0], state.getPlayerPosition()[1], cols, rows)
+            
+            if current:
+                current.highlight(screen, pygame.Color("coral"))
+
+            # Drawing the state player and the opponents which are separate from the global player
+            temp_player = state.player
+
+            temp_player.draw(screen)
+
+            for op in state.opponents[:numOpponents]:
+                op.draw(screen)
+
+            pygame.display.update()
+            clock.tick(60)
+
+        run_elapsed = time.time() - run_start
+
+        experiment_data = {"run": run, "time": run_elapsed, "path_length": len(minmax_path)}
+        experiment_filename = os.path.join(maze_folder, f"experiment_Minmax_{numOpponents}Opp_{run}.json")
+        
+        with open(experiment_filename, "w") as f:
+            json.dump(experiment_data, f, indent=2)
+        
+        overall_minmax_results.append(experiment_data)
+
+        # Updating the global player and enemies positions
+        player.x, player.y = state.getPlayerPosition()
+
+        for i, op in enumerate(state.opponents):
+            enemies[i].x, enemies[i].y = op.x, op.y
+        
+        # Setting and animating the player path
+        player.path = minmax_path.copy()
+        animate_path(player, enemies[:numOpponents], maze, screen, clock)
+
+    return overall_minmax_results
+
 # Running experiments
 def run_experiments():
     global screen, clock, columns, rows, player
@@ -1003,7 +1417,7 @@ def run_experiments():
 
             algo_results = []
 
-            for run in range(1, 101):
+            for run in range(1, 3):
                 enemy_targets = [top_right, bottom_left, bottom_right]
                 for enemy, target in zip(enemies, enemy_targets):
                     enemy.x = enemy.start_x
@@ -1051,7 +1465,7 @@ def run_experiments():
 
             items_algo_results = []
 
-            for run in range(1, 101):
+            for run in range(1, 2):
 
                 # Resetting all the cells to their original state so they have their strawberry item
                 for cell in maze:
@@ -1100,9 +1514,14 @@ def run_experiments():
             def getAgentPosition(self, index):
                 return (self.player.x, self.player.y)
 
-            def getLegalActions(self, index):
+            def getLegalActions(self, agentIndex):
                 actions = []
-                x, y = self.player.x, self.player.y
+
+                if agentIndex == 0:
+                    x, y = self.player.x, self.player.y
+                else:
+                    op = self.opponents[agentIndex - 1]
+                    x, y = op.x, op.y
 
                 current_cell = get_cell(maze, x, y, cols, rows)
 
@@ -1118,6 +1537,32 @@ def run_experiments():
 
                     if not current_cell.walls["left"]:
                         actions.append("West")
+
+                # Do not reverse to the previous cell if there are alternatives
+                if agentIndex == 0 and len(self.player.path) >= 2 and len(actions) > 1:
+                    previous_cell = self.player.path[-2]
+                    filtered_actions = []
+
+                    for action in actions:
+                        dx, dy = 0, 0
+                        if action == "North":
+                            dy = -1
+                        elif action == "South":
+                            dy = 1
+                        elif action == "East":
+                            dx = 1
+                        elif action == "West":
+                            dx = -1
+
+                        new_x, new_y = x + dx, y + dy
+
+                        # Skip the move if it would take us to the previous cell
+                        if (new_x, new_y) == (previous_cell.x, previous_cell.y):
+                            continue
+                        filtered_actions.append(action)
+
+                    if filtered_actions:
+                        return filtered_actions
 
                 return actions
             
@@ -1150,7 +1595,7 @@ def run_experiments():
         reflex_results = []
 
         # Until every cell's item is collected
-        for run in range(1, 101):
+        for run in range(1, 1):
             # Resetting the player position
             player.x = start_cell.x
             player.y = start_cell.y
@@ -1251,6 +1696,24 @@ def run_experiments():
         overall_results[size]["Reflex"] = reflex_results
 
         print(f"Completed Reflex experiments for {size} maze.")
+
+        # Minmax for one opponent
+        print(f"Running Minmax experiments for {size} maze with 1 opponent.")
+        
+        minmax_results_1 = run_minmax_experiments(maze, maze_folder, cols, rows, start_cell, top_left, goal_cell, enemies, 1, clock, screen)
+        overall_results[size]["Minmax_1Opp"] = minmax_results_1
+
+        # Minmax for two opponents
+        print(f"Running Minmax experiments for {size} maze with 2 opponents.")
+        
+        minmax_results_2 = run_minmax_experiments(maze, maze_folder, cols, rows, start_cell, top_left, goal_cell, enemies, 2, clock, screen)
+        overall_results[size]["Minmax_2Opp"] = minmax_results_2
+
+        # Minmax for three opponents
+        print(f"Running Minmax experiments for {size} maze with 3 opponents.")
+        
+        minmax_results_3 = run_minmax_experiments(maze, maze_folder, cols, rows, start_cell, top_left, goal_cell, enemies, 3, clock, screen)
+        overall_results[size]["Minmax_3Opp"] = minmax_results_3
 
         # Saving each experiment result as a JSON file
         results_filename = os.path.join(experiments_folder, f"results_{size}.json")
