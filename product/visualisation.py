@@ -54,6 +54,8 @@ class Cell:
         return hash((self.x, self.y))
     
     def __eq__(self, other):
+        if isinstance(other, tuple):
+            return (self.x, self.y) == other
         return self.x == other.x and self.y == other.y
     
     def to_dict(self):
@@ -984,17 +986,43 @@ class MinmaxGameState:
 
         if current_cell:
 
+            if not current_cell.walls["right"]:
+                actions.append("East")
+
             if not current_cell.walls["top"]:
                 actions.append("North")
 
-            if not current_cell.walls["right"]:
-                actions.append("East")
+            if not current_cell.walls["left"]:
+                actions.append("West")
 
             if not current_cell.walls["bottom"]:
                 actions.append("South")
 
-            if not current_cell.walls["left"]:
-                actions.append("West")
+            """ # Do not reverse to the previous cell if there are alternatives
+            if agentIndex == 0 and len(self.player.path) >= 2:
+                previous_cell = self.player.path[-1]
+                filtered_actions = []
+
+                for action in actions:
+                    dx, dy = 0, 0
+                    if action == "North":
+                        actions.append("West")
+                    elif action == "South":
+                        actions.append("East")
+                    elif action == "East":
+                        actions.append("North")
+                    elif action == "West":
+                        actions.append("South")
+
+                    new_x, new_y = x + dx, y + dy
+
+                    # Skip the move if it would take us to the previous cell
+                    if (new_x, new_y) == (previous_cell.x, previous_cell.y):
+                        continue
+                    filtered_actions.append(action)
+
+                if filtered_actions:
+                    return filtered_actions """
 
         return actions
     
@@ -1027,7 +1055,6 @@ class MinmaxGameState:
         # Applying the action for the agent
         if agentIndex == 0:
 
-            # For the player
             if action == "North":
                 new_player.move(0, -1, self.maze)
 
@@ -1067,12 +1094,12 @@ class MinmaxGameState:
             return new_state
         
 # Returns a tuple of the score and action for the current agent
-def minmax_search(state, depth, agentIndex, totalAgents):
+def minmax_search(state, depth, agentIndex, totalAgents, visited=None):
 
     # Terminal if the depth 0 or there are no legal moves
     legalActions = state.getLegalActions(agentIndex)
 
-    if depth == 0 or not legalActions:
+    if depth <= 0 or not legalActions:
         return evaluation_function(state), None
     
     # Determining the next agent and the next depth
@@ -1094,7 +1121,7 @@ def minmax_search(state, depth, agentIndex, totalAgents):
             if successor is None:
                 continue
 
-            score, _ = minmax_search(successor, nextDepth, nextAgent, totalAgents)
+            score, _ = minmax_search(successor, nextDepth, nextAgent, totalAgents, visited)
 
             if score > bestScore:
                 bestScore = score
@@ -1113,7 +1140,7 @@ def minmax_search(state, depth, agentIndex, totalAgents):
             if successor is None:
                 continue
 
-            score, _ = minmax_search(successor, nextDepth, nextAgent, totalAgents)
+            score, _ = minmax_search(successor, nextDepth, nextAgent, totalAgents, visited)
 
             if score < bestScore:
                 bestScore = score
@@ -1179,11 +1206,33 @@ def evaluation_function(state):
     score = -itemsLeft * 150 - closestItemDist * 100 - enemyPenalty - loopPenalty + itemBonus + progressBonus + itemProximityBonus
 
     recent_positions = state.player.path[-5:]
+
     if len(set(recent_positions)) < 3: # If the unique positions are less than three
         score -= 200 # PENALTY
 
     if playerPos in recent_positions:
-        score -=50 # Don't want to visit the same position frequently - the depth isn't large enough and will not be increased (the experiment will be too slow) so code will keep track of the visited cells
+        score -= 50 # Don't want to visit the same position frequently - the depth isn't large enough and will not be increased (the experiment will be too slow) so code will keep track of the visited cells
+
+    # Penalties for revisiting the same cell
+    if len(state.player.path) > 1:
+        last_position = state.player.path[-2]
+        if playerPos == last_position:
+            score -= 20000
+
+    if len(state.player.path) > 2:
+        second_last_position = state.player.path[-3]
+        if playerPos == second_last_position:
+            score -= 50000
+
+    if len(state.player.path) > 3:
+        last_position = state.player.path[-4]
+        if playerPos == last_position:
+            score -= 70000
+
+    """ if len(state.player.path) > 4:
+        second_last_position = state.player.path[-5]
+        if playerPos == second_last_position:
+            score -= 90000 """
 
     # Based on a theory that the agent does not want to collect an item because of the drop in points, this is an introduction of a reward for collecting the final item
     if itemsLeft == 1:
@@ -1800,7 +1849,7 @@ def run_experiments():
         reflex_results = []
 
         # Until every cell's item is collected
-        for run in range(1, 2):
+        for run in range(1, 1):
             # Resetting the player position
             player.x = start_cell.x
             player.y = start_cell.y
@@ -1887,7 +1936,7 @@ def run_experiments():
                     enemy.draw(screen)
 
                 animate_path(player, enemies, maze, screen, clock)
-                
+
                 pygame.display.update()
 
                 clock.tick(60)
