@@ -896,20 +896,20 @@ class ReflexAgent:
             if newPosition[0] < pos[0]:
                 # Going right but if the right wall is closed then add a penalty
                 if current_cell.walls["right"]:
-                    penalty += 10
+                    penalty += 100
 
             elif newPosition[0] > pos[0]:
                 if current_cell.walls["left"]:
-                    penalty += 10
+                    penalty += 100
 
             # Determining the vertical direction.
             if newPosition[1] < pos[1]:
                 if current_cell.walls["bottom"]:
-                    penalty += 10
+                    penalty += 100
 
             elif newPosition[1] > pos[1]:
                 if current_cell.walls["top"]:
-                    penalty += 10
+                    penalty += 100
                     
             return d + penalty
 
@@ -936,8 +936,14 @@ class ReflexAgent:
                 # If the opponent is close, increase the penalty so that being within 2 cells is very very very bad
                 opponentPenalty += (3 - d) * 100
 
+        # Exploration bonus to give incentive to explore
+        if newPosition not in self.visited:
+            explorationBonus = 100
+        else:
+            explorationBonus = 0
+
         # Score is high for moves with the smallest distance to unvisited cells and moves that stay far away from opponents. A lower distance/penalty gets a higher score
-        score = -minDistance - opponentPenalty
+        score = -minDistance - opponentPenalty - effective_distance(newPosition) + explorationBonus
         return score     
 
 # Game state class for minmax adversarial (multi-agent) search
@@ -1197,7 +1203,6 @@ def evaluation_function(state):
 
     score += (len(set(state.player.path)) * 50) # Reward for exploring new positions
 
-    print(score)
     return score
 
 class MinmaxAgent:
@@ -1220,10 +1225,12 @@ def run_minmax_experiments(maze, maze_folder, cols, rows, start_cell, top_left, 
     totalAgents = 1 + numOpponents
 
     # Creating a MinMax agent for the player
-    minmax_agent = MinmaxAgent(depth=4)
+    minmax_agent = MinmaxAgent(depth=3)
 
     # Running 100 experiments
-    for run in range(1, 10):
+    for run in range(1, 2):
+
+        print(f"Starting the Minmax run {run} with {numOpponents} opponents.")
 
         # Hiding the enemies that aren't used (because when testing they appear anyway)
         for op in enemies[numOpponents:]:
@@ -1237,6 +1244,9 @@ def run_minmax_experiments(maze, maze_folder, cols, rows, start_cell, top_left, 
         # Resetting items on the maze
         for cell in maze:
             cell.has_item = True
+
+        # Having a counter for remaining items
+        remaining_items = sum(1 for cell in maze if cell.has_item)
 
         # Resetting opponents positions
         for i, op in enumerate(enemies[:numOpponents]):
@@ -1256,6 +1266,11 @@ def run_minmax_experiments(maze, maze_folder, cols, rows, start_cell, top_left, 
         run_start = time.time()
 
         while state.getRemainingItemsCount() > 0 and steps < max_steps:
+
+            if time.time() - run_start > 60:
+                print(f"Run {run} exceeded 60 seconds. Skipping...")
+                break
+
             action = minmax_agent.getAction(state, totalAgents)
 
             if action is None:
@@ -1321,7 +1336,7 @@ def run_minmax_experiments(maze, maze_folder, cols, rows, start_cell, top_left, 
         overall_minmax_results.append(experiment_data)
 
         # Updating the global player and enemies positions
-        player.x, player.y = state.getPlayerPosition()
+        # player.x, player.y = state.getPlayerPosition()
 
         for i, op in enumerate(state.opponents):
             enemies[i].x, enemies[i].y = op.x, op.y
@@ -1330,7 +1345,196 @@ def run_minmax_experiments(maze, maze_folder, cols, rows, start_cell, top_left, 
         player.path = minmax_path.copy()
         animate_path(player, enemies[:numOpponents], maze, screen, clock)
 
+        # if run_elapsed > 60:
+        #     print(f"Experiment with {numOpponents} opponents exceeded 60 seconds. Skipping this experiment.")
+        #     break
+
     return overall_minmax_results
+
+# Alpha-beta search
+def alpha_beta_search(state, depth, agentIndex, totalAgents, alpha, beta):
+    legalActions = state.getLegalActions(agentIndex)
+
+    # Do not go over the maximum depth or if there are no legal actions available
+    if depth == 0 or not legalActions:
+        return evaluation_function(state), None
+    
+    # Determining the next agent and the decrementation of the depth
+    nextAgent = (agentIndex + 1) % totalAgents
+
+    if nextAgent == 0:
+        nextDepth = depth - 1
+    else:
+        nextDepth = depth
+
+    # Maximising the agent (player)
+    if agentIndex == 0:
+        bestScore = -float('inf')
+        bestAction = None
+
+        for action in legalActions:
+            successor = state.generateSuccessor(agentIndex, action)
+
+            score, _ = alpha_beta_search(successor, nextDepth, nextAgent, totalAgents, alpha, beta)
+
+            if score > bestScore:
+                bestScore = score
+                bestAction = action
+
+            alpha = max(alpha, bestScore)
+
+            if beta <= alpha: # Pruning the branch
+                break
+
+        return bestScore, bestAction
+    
+    # Minimising the agents (opponents)
+    else:
+        bestScore = float('inf')
+        bestAction = None
+
+        for action in legalActions:
+            successor = state.generateSuccessor(agentIndex, action)
+
+            score, _ = alpha_beta_search(successor, nextDepth, nextAgent, totalAgents, alpha, beta)
+
+            if score < bestScore:
+                bestScore = score
+                bestAction = action
+
+            beta = min(beta, bestScore)
+
+            if beta <= alpha: # Pruning the branch
+                break
+
+        return bestScore, bestAction
+    
+# Using this class to test for alpha-beta instead of the minmax algorithm
+class AlphaBetaAgent:
+    def __init__(self, depth=3):
+        self.depth=depth
+
+    def getAction(self, state, totalAgents):
+        score, action = alpha_beta_search(state, self.depth, 0, totalAgents, -float('inf'), float('inf'))
+
+        return action
+    
+# Running the experiments for alpha-beta pruning
+def run_alphabeta_experiments(maze, maze_folder, cols, rows, start_cell, top_left, goal_cell, enemies, numOpponents, clock, screen):
+    overall_alphabeta_results = []
+
+    # Total agents - the player is represented by 0 + the number of opponents
+    totalAgents = 1 + numOpponents
+
+    # An alpha-beta agent for the player
+    alphabeta_agent = AlphaBetaAgent(depth=3)
+
+    # Running the multiple experiments
+    for run in range(1, 10):
+
+        # Resetting the player position and the maze items
+        player.x = start_cell.x
+        player.y = start_cell.y
+
+        for cell in maze:
+            cell.has_item = True
+
+        # Resetting the opponent positions
+        for i, op in enumerate(enemies[:numOpponents]):
+            op.x = op.start_x
+            op.y = op.start_y
+            op.last_move_time = 0
+
+        # Creating the initial state using only the amount of opponents required (eg for 1 opponent, then 2, then 3)
+        state = MinmaxGameState(maze, player, enemies[:numOpponents])
+
+        alphabeta_path = []
+
+        max_steps = cols * rows * 4
+
+        steps = 0
+
+        run_start = time.time()
+
+        while state.getRemainingItemsCount() > 0 and steps < max_steps:
+            # Getting the action for the player using alpha-beta search
+            action = alphabeta_agent.getAction(state, totalAgents)
+
+            if action is None:
+                break
+
+            state = state.generateSuccessor(0, action)
+
+            newPos = state.getPlayerPosition()
+
+            cell = get_cell(maze, newPos[0], newPos[1], cols, rows)
+
+            alphabeta_path.append(cell)
+
+            # If player is on a cell, remove the item from it
+            if cell and cell.has_item:
+                cell.has_item = False
+
+            # Choosing a random legal move for each opponent
+            for agentIndex in range(1, totalAgents):
+                legal = state.getLegalActions(agentIndex)
+
+                if legal:
+                    oppAction = random.choice(legal)
+                    state = state.generateSuccessor(agentIndex, oppAction)
+
+            steps += 1
+
+            # Visualisation of the current state
+            screen.fill(pygame.Color("darkslategray"))
+
+            for cell in maze:
+                cell.draw(screen)
+
+                if cell.has_item:
+                    cell.draw_item(screen, strawberry_img)
+
+            current = get_cell(maze, state.getPlayerPosition()[0], state.getPlayerPosition()[1], cols, rows)
+
+            if current:
+                current.highlight(screen, pygame.Color("coral"))
+
+            # Drawing the player and the opponents that are being used
+            temp_player = state.player
+            temp_player.draw(screen)
+
+            for op in state.opponents[:numOpponents]:
+                op.draw(screen)
+
+            pygame.display.update()
+            clock.tick(60)
+
+        run_elapsed = time.time() - run_start
+
+        experiment_data = {
+            "run": run,
+            "time": run_elapsed,
+            "path_length": len(alphabeta_path)
+        }
+
+        experiment_filename = os.path.join(maze_folder, f"experiment_AlphaBeta_{numOpponents}Opp_{run}.json")
+
+        with open(experiment_filename, "w") as f:
+            json.dump(experiment_data, f, indent=2)
+
+        overall_alphabeta_results.append(experiment_data)
+
+        # Updating the global positions from the state
+        # player.x, player.y = state.getPlayerPosition()
+
+        for i, op in enumerate(state.opponents):
+            enemies[i].x, enemies[i].y = op.x, op.y
+
+        # Animating the final path
+        player.path = alphabeta_path.copy()
+        animate_path(player, enemies[:numOpponents], maze, screen, clock)
+
+    return overall_alphabeta_results
 
 # Running experiments
 def run_experiments():
@@ -1517,11 +1721,7 @@ def run_experiments():
             def getLegalActions(self, agentIndex):
                 actions = []
 
-                if agentIndex == 0:
-                    x, y = self.player.x, self.player.y
-                else:
-                    op = self.opponents[agentIndex - 1]
-                    x, y = op.x, op.y
+                x, y = self.player.x, self.player.y
 
                 current_cell = get_cell(maze, x, y, cols, rows)
 
@@ -1584,6 +1784,11 @@ def run_experiments():
                 elif action == "West":
                     new_player.move(-1, 0, maze)
 
+                current_cell = get_cell(self.maze, new_player.x, new_player.y, cols, rows)
+                
+                """ if current_cell and current_cell.has_item:
+                    current_cell.has_item = False """
+
                 return new_state
 
             def getAllCells(self):
@@ -1595,7 +1800,7 @@ def run_experiments():
         reflex_results = []
 
         # Until every cell's item is collected
-        for run in range(1, 1):
+        for run in range(1, 2):
             # Resetting the player position
             player.x = start_cell.x
             player.y = start_cell.y
@@ -1623,6 +1828,12 @@ def run_experiments():
 
             # Until all the items are collected
             while any(cell.has_item for cell in maze):
+                # Having a counter for remaining items - the reflex agent doesn't know when to stop its implementation
+                # remaining_items = sum(1 for cell in maze if cell.has_item)
+
+                # if remaining_items == 0:
+                #     break
+
                 state = GameState(maze, player, enemies)
 
                 action = reflex_agent.getAction(state)
@@ -1647,6 +1858,7 @@ def run_experiments():
 
                 if current_cell and current_cell.has_item:
                     current_cell.has_item = False
+                    #remaining_items -= 1
 
                 reflex_path.append(current_cell)
 
@@ -1674,10 +1886,15 @@ def run_experiments():
                 for enemy in enemies:
                     enemy.draw(screen)
 
+                animate_path(player, enemies, maze, screen, clock)
+                
                 pygame.display.update()
 
                 clock.tick(60)
 
+            # Setting and animating the player's path
+            player.path = reflex_path.copy()
+                
             run_elapsed = time.time() - run_start
 
             experiment_data = {"run": run, "time": run_elapsed, "path_length": len(reflex_path)}
@@ -1688,11 +1905,6 @@ def run_experiments():
             
             reflex_results.append(experiment_data)
 
-            # Setting and animating the player's path
-            player.path = reflex_path.copy()
-
-            animate_path(player, enemies, maze, screen, clock)
-
         overall_results[size]["Reflex"] = reflex_results
 
         print(f"Completed Reflex experiments for {size} maze.")
@@ -1701,19 +1913,37 @@ def run_experiments():
         print(f"Running Minmax experiments for {size} maze with 1 opponent.")
         
         minmax_results_1 = run_minmax_experiments(maze, maze_folder, cols, rows, start_cell, top_left, goal_cell, enemies, 1, clock, screen)
-        overall_results[size]["Minmax_1Opp"] = minmax_results_1
+        overall_results[size]["Minmax_1_Opp"] = minmax_results_1
 
         # Minmax for two opponents
         print(f"Running Minmax experiments for {size} maze with 2 opponents.")
         
         minmax_results_2 = run_minmax_experiments(maze, maze_folder, cols, rows, start_cell, top_left, goal_cell, enemies, 2, clock, screen)
-        overall_results[size]["Minmax_2Opp"] = minmax_results_2
+        overall_results[size]["Minmax_2_Opp"] = minmax_results_2
 
         # Minmax for three opponents
         print(f"Running Minmax experiments for {size} maze with 3 opponents.")
         
         minmax_results_3 = run_minmax_experiments(maze, maze_folder, cols, rows, start_cell, top_left, goal_cell, enemies, 3, clock, screen)
-        overall_results[size]["Minmax_3Opp"] = minmax_results_3
+        overall_results[size]["Minmax_3_Opp"] = minmax_results_3
+
+        # Alpha-beta for one opponent
+        print(f"Running Alpha-Beta experiments for {size} maze with 1 opponent.")
+        
+        alphaBeta_results_1 = run_alphabeta_experiments(maze, maze_folder, cols, rows, start_cell, top_left, goal_cell, enemies, 1, clock, screen)
+        overall_results[size]["Alpha-Beta_1_Opp"] = alphaBeta_results_1
+
+        # Alpha-beta for two opponents
+        print(f"Running Alpha-Beta experiments for {size} maze with 2 opponents.")
+        
+        alphaBeta_results_2 = run_alphabeta_experiments(maze, maze_folder, cols, rows, start_cell, top_left, goal_cell, enemies, 2, clock, screen)
+        overall_results[size]["Alpha-Beta_2_Opp"] = alphaBeta_results_2
+
+        # Alpha-beta for three opponents
+        print(f"Running Alpha-Beta experiments for {size} maze with 3 opponents.")
+        
+        alphaBeta_results_3 = run_alphabeta_experiments(maze, maze_folder, cols, rows, start_cell, top_left, goal_cell, enemies, 3, clock, screen)
+        overall_results[size]["Alpha-Beta_3_Opp"] = alphaBeta_results_3
 
         # Saving each experiment result as a JSON file
         results_filename = os.path.join(experiments_folder, f"results_{size}.json")
