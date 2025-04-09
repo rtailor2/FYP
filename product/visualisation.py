@@ -1305,6 +1305,23 @@ def run_minmax_experiments(maze, maze_folder, cols, rows, start_cell, top_left, 
     # Creating a MinMax agent for the player
     minmax_agent = MinmaxAgent(depth=2)
 
+    # Maze skip timeout setting based on maze size and how many opponents there are
+    size_timeouts = {
+        "small": {1: 60, 2: 90, 3: 120},
+        "medium": {1: 120, 2: 180, 3: 240},
+        "large": {1: 180, 2: 270, 3: 360}
+    }
+    
+    # Determining maze size category
+    if cols <= 10 and rows <= 10:
+        size = "small"
+    elif cols <= 17 and rows <= 17:
+        size = "medium"
+    else:
+        size = "large"
+    
+    timeout = size_timeouts[size][numOpponents]
+
     # Running 100 experiments
     for run in range(1, 2):
 
@@ -1350,8 +1367,8 @@ def run_minmax_experiments(maze, maze_folder, cols, rows, start_cell, top_left, 
 
         while steps < max_steps and any(cell.has_item for cell in maze):
 
-            if time.time() - run_start > 120:
-                print(f"Run {run} exceeded 120 seconds. Skipping...")
+            if time.time() - run_start > timeout:
+                print(f"Run {run} exceeded {timeout}s timeout.")
                 break
 
             action = minmax_agent.getAction(state, totalAgents)
@@ -1516,8 +1533,25 @@ def run_alphabeta_experiments(maze, maze_folder, cols, rows, start_cell, top_lef
     # An alpha-beta agent for the player
     alphabeta_agent = AlphaBetaAgent(depth=2)
 
+    # Maze skip timeout setting based on maze size and how many opponents there are
+    size_timeouts = {
+        "small": {1: 60, 2: 90, 3: 120},
+        "medium": {1: 120, 2: 180, 3: 240},
+        "large": {1: 180, 2: 270, 3: 360}
+    }
+    
+    # Determining maze size category
+    if cols <= 10 and rows <= 10:
+        size = "small"
+    elif cols <= 17 and rows <= 17:
+        size = "medium"
+    else:
+        size = "large"
+    
+    timeout = size_timeouts[size][numOpponents]
+
     # Running the multiple experiments
-    for run in range(1, 10):
+    for run in range(1, 2):
 
         # Resetting the player position and the maze items
         player.x = start_cell.x
@@ -1549,6 +1583,12 @@ def run_alphabeta_experiments(maze, maze_folder, cols, rows, start_cell, top_lef
             start_cell.has_item = False
 
         while state.getRemainingItemsCount() > 0 and steps < max_steps:
+
+            # Timeout for if alpha-beta runs for too long
+            if time.time() - run_start > timeout:
+                print(f"Run {run} exceeded {timeout}s timeout.")
+                break
+
             # Getting the action for the player using alpha-beta search
             action = alphabeta_agent.getAction(state, totalAgents)
 
