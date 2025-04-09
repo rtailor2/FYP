@@ -1,5 +1,7 @@
 # Diary
 
+## 24 Mar - 9 Apr
+What I did: Completed the entire project in regard to Reflex agent correction, MinMax, AlphaBeta, Expectimax implementation, I didn't graph creation functionalitycompleted with the entire project in regard to reflex agent correction, MinnMax, beta, expect implementation, added in graph creation functionality.
 ## 18 Mar - 23 Mar
 What I did: Implemented player as a Reflex Agent. Increased Reflex Agent intelligence with wall detection. Enemy can now observe Reflex Agent and move away to assist with Reflex Agent times.
 ## 3 Mar - 18 Mar
