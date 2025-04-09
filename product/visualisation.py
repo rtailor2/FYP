@@ -1044,7 +1044,7 @@ class MinmaxGameState:
         
         # Cloning the player using the Player class
         new_player = Player(self.player.x, self.player.y)
-        new_player.path = self.player.path.copy()
+        new_player.path = [cell for cell in self.player.path]
 
         # Cloning opponents as Enemies
         new_opponents = []
@@ -1053,7 +1053,7 @@ class MinmaxGameState:
             # Using the Enemy class for opponents
             
             new_op = Enemy(op.x, op.y, op.image_path, algorithm=op.algorithm)
-            new_op.path = op.path.copy()
+            new_op.path = [get_cell(new_maze, cell.x, cell.y, columns, rows) for cell in op.path]
 
             new_op.last_move_time = op.last_move_time
 
@@ -1282,7 +1282,7 @@ def evaluation_function(state):
     return score
 
 class MinmaxAgent:
-    def __init__(self, depth=3):
+    def __init__(self, depth=2):
         self.depth = depth
 
     # Returning the best action for agent index 0 which is the player
@@ -1303,7 +1303,7 @@ def run_minmax_experiments(maze, maze_folder, cols, rows, start_cell, top_left, 
     totalAgents = 1 + numOpponents
 
     # Creating a MinMax agent for the player
-    minmax_agent = MinmaxAgent(depth=3)
+    minmax_agent = MinmaxAgent(depth=2)
 
     # Running 100 experiments
     for run in range(1, 2):
@@ -1425,7 +1425,7 @@ def run_minmax_experiments(maze, maze_folder, cols, rows, start_cell, top_left, 
 
         for i, op in enumerate(state.opponents):
             enemies[i].x, enemies[i].y = op.x, op.y
-            enemies[i].path = []
+            enemies[i].path = [get_cell(maze, cell.x, cell.y, cols, rows) for cell in op.path]
         
         # Setting and animating the player path
         # player.path = minmax_path.copy()
@@ -1498,7 +1498,7 @@ def alpha_beta_search(state, depth, agentIndex, totalAgents, alpha, beta):
     
 # Using this class to test for alpha-beta instead of the minmax algorithm
 class AlphaBetaAgent:
-    def __init__(self, depth=3):
+    def __init__(self, depth=2):
         self.depth=depth
 
     def getAction(self, state, totalAgents):
@@ -1514,7 +1514,7 @@ def run_alphabeta_experiments(maze, maze_folder, cols, rows, start_cell, top_lef
     totalAgents = 1 + numOpponents
 
     # An alpha-beta agent for the player
-    alphabeta_agent = AlphaBetaAgent(depth=3)
+    alphabeta_agent = AlphaBetaAgent(depth=2)
 
     # Running the multiple experiments
     for run in range(1, 10):
@@ -1542,6 +1542,11 @@ def run_alphabeta_experiments(maze, maze_folder, cols, rows, start_cell, top_lef
         steps = 0
 
         run_start = time.time()
+
+        # The start cell should not have an item
+        start_cell = get_cell(maze, start_cell.x, start_cell.y, cols, rows)
+        if start_cell:
+            start_cell.has_item = False
 
         while state.getRemainingItemsCount() > 0 and steps < max_steps:
             # Getting the action for the player using alpha-beta search
@@ -1756,7 +1761,7 @@ def run_experiments():
 
             items_algo_results = []
 
-            for run in range(1, 2):
+            for run in range(1, 1):
 
                 # Resetting all the cells to their original state so they have their strawberry item
                 for cell in maze:
@@ -1887,7 +1892,7 @@ def run_experiments():
         reflex_results = []
 
         # Until every cell's item is collected
-        for run in range(1, 2):
+        for run in range(1, 1):
             # Resetting the player position
             player.x = start_cell.x
             player.y = start_cell.y
@@ -2041,7 +2046,7 @@ def run_experiments():
         print(f"Saved overall results for the {size} maze in {results_filename}.")
 
         # Pausing before moving to the next maze size
-        pygame.time.delay(1000)
+        pygame.time.delay(0)
 
     print("All experiments have been completed.")
 
