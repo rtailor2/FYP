@@ -10,6 +10,10 @@ import pygame
 import time
 import json
 import os
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import numpy as np
 from random import choice
 from sys import exit
 from collections import deque
@@ -1306,8 +1310,8 @@ def run_minmax_experiments(maze, maze_folder, cols, rows, start_cell, top_left, 
     # Maze skip timeout setting based on maze size and how many opponents there are
     size_timeouts = {
         "small": {1: 60, 2: 90, 3: 120},
-        "medium": {1: 120, 2: 180, 3: 240},
-        "large": {1: 180, 2: 270, 3: 360}
+        "medium": {1: 60, 2: 90, 3: 120},
+        "large": {1: 60, 2: 90, 3: 120}
     }
     
     # Determining maze size category
@@ -1318,7 +1322,7 @@ def run_minmax_experiments(maze, maze_folder, cols, rows, start_cell, top_left, 
     else:
         size = "large"
     
-    timeout = size_timeouts[size][numOpponents]
+    timeout = 90
 
     # Running 100 experiments
     for run in range(1, 2):
@@ -1534,8 +1538,8 @@ def run_alphabeta_experiments(maze, maze_folder, cols, rows, start_cell, top_lef
     # Maze skip timeout setting based on maze size and how many opponents there are
     size_timeouts = {
         "small": {1: 60, 2: 90, 3: 120},
-        "medium": {1: 120, 2: 180, 3: 240},
-        "large": {1: 180, 2: 270, 3: 360}
+        "medium": {1: 60, 2: 90, 3: 120},
+        "large": {1: 60, 2: 90, 3: 120}
     }
     
     # Determining maze size category
@@ -1546,7 +1550,7 @@ def run_alphabeta_experiments(maze, maze_folder, cols, rows, start_cell, top_lef
     else:
         size = "large"
     
-    timeout = size_timeouts[size][numOpponents]
+    timeout = 90
 
     # Running the multiple experiments
     for run in range(1, 2):
@@ -1738,8 +1742,8 @@ def run_expectimax_experiments(maze, maze_folder, cols, rows, start_cell, top_le
 
     size_timeouts = {
         "small": {1: 60, 2: 90, 3: 120},
-        "medium": {1: 120, 2: 180, 3: 240},
-        "large": {1: 180, 2: 270, 3: 360}
+        "medium": {1: 60, 2: 90, 3: 120},
+        "large": {1: 60, 2: 90, 3: 120}
     }
 
     if cols <= 10 and rows <= 10:
@@ -1749,7 +1753,7 @@ def run_expectimax_experiments(maze, maze_folder, cols, rows, start_cell, top_le
     else:
         size = "large"
     
-    timeout = size_timeouts[size][numOpponents]
+    timeout = 90
 
     for run in range(1, 2):
         print(f"Starting Expectimax run {run} with {numOpponents} opponents.")
@@ -1966,7 +1970,7 @@ def run_experiments():
 
             items_algo_results = []
 
-            for run in range(1, 1):
+            for run in range(1, 2):
 
                 # Resetting all the cells to their original state so they have their strawberry item
                 for cell in maze:
@@ -2096,8 +2100,28 @@ def run_experiments():
             
         reflex_results = []
 
+        # Maze skip timeout setting based on maze size and how many opponents there are
+        size_timeouts = {
+            "small": {1: 60, 2: 90, 3: 120},
+            "medium": {1: 60, 2: 90, 3: 120},
+            "large": {1: 60, 2: 90, 3: 120}
+        }
+        
+        # Determining maze size category
+        if cols <= 10 and rows <= 10:
+            size = "small"
+        elif cols <= 17 and rows <= 17:
+            size = "medium"
+        else:
+            size = "large"
+        
+        timeout = 90
+
         # Until every cell's item is collected
-        for run in range(1, 1):
+        for run in range(1, 2):
+
+            
+            
             # Resetting the player position
             player.x = start_cell.x
             player.y = start_cell.y
@@ -2125,6 +2149,9 @@ def run_experiments():
 
             # Until all the items are collected
             while any(cell.has_item for cell in maze):
+                if time.time() - run_start > timeout:
+                    print(f"Run {run} exceeded {timeout}s timeout.")
+                    break
                 # Having a counter for remaining items - the reflex agent doesn't know when to stop its implementation
                 # remaining_items = sum(1 for cell in maze if cell.has_item)
 
@@ -2270,8 +2297,216 @@ def run_experiments():
 
     print("All experiments have been completed.")
 
+# Generation of graphs bby reading JSON files and compiling the results
+
+# Setting the plotting style
+sns.set_theme(style="whitegrid")
+plt.rcParams['figure.figsize'] = (12, 6)
+
+def load_experiment_data(experiments_dir="experiments"):
+    data = []
+    valid_sizes = ['small', 'medium', 'large']
+
+    # Going through each maze size directory
+    for maze_size in valid_sizes:
+        maze_dir = os.path.join(experiments_dir, maze_size)
+        if not os.path.isdir(maze_dir):
+            continue
+
+    # Processing each JSON file in the maze directory
+    for filename in os.listdir(maze_dir):
+        if filename.endswith(".json") and filename.startswith("experiment_"):
+
+            filepath = os.path.join(maze_dir, filename)
+
+            # Extracting algorithm info from filename
+            parts = filename.split('_')
+            algo_key = parts[1]
+            opp_param = parts[2] if len(parts) > 3 else "0"
+
+            with open(filepath, 'r') as f:
+                exp_data = json.load(f)
+
+                if isinstance(exp_data, list):
+
+                    for run in exp_data:
+
+                        run['maze_size'] = maze_size
+                        run['algorithm'] = algo_key
+                        run['opponents'] = opp_param
+
+                        data.append(run)
+                else:
+
+                    exp_data['maze_size'] = maze_size
+                    exp_data['algorithm'] = algo_key
+                    exp_data['opponents'] = opp_param
+
+                    data.append(exp_data)
+
+    for result_file in ['results_small.json', 'results_medium.json', 'results_large.json']:
+        
+        result_path = os.path.join(experiments_dir, result_file)
+        
+        if os.path.exists(result_path):
+            
+            with open(result_path, 'r') as f:
+                result_data = json.load(f)
+                
+                # Adding results to data list
+                if isinstance(result_data, dict):
+                    
+                    for algo, runs in result_data.items():
+                        
+                        for run in runs:
+                            run['algorithm'] = algo
+                            run['maze_size'] = result_file.split('_')[-1].split('.')[0]
+                            
+                            data.append(run)
+
+    return pd.DataFrame(data)
+
+def plot_early_deliverables(df):
+
+    # Filtering for the early algorithms
+    early_algs = ['DFS', 'BFS', 'UCS']
+    df_early = df[df['algorithm'].isin(early_algs)]
+    
+    # Plotting the time comparison
+    plt.figure()
+
+    sns.barplot(data=df_early, x='maze_size', y='time', hue='algorithm', order=['small', 'medium', 'large'])
+    
+    plt.title("Early Deliverables: Average Time per Maze Size")
+    plt.ylabel("Time (seconds)")
+    
+    plt.savefig("appendix_figures/early_time_comparison.png", bbox_inches='tight')
+    plt.close()
+    
+    # Plotting the path length comparison
+    plt.figure()
+    
+    sns.barplot(data=df_early, x='maze_size', y='path_length', hue='algorithm', order=['small', 'medium', 'large'])
+    
+    plt.title("Early Deliverables: Average Path Length per Maze Size")
+    plt.ylabel("Path Length")
+    
+    plt.savefig("appendix_figures/early_path_comparison.png", bbox_inches='tight')
+    plt.close()
+
+def plot_astar_heuristics(df):
+    # Filtering for A* variants
+    df_astar = df[df['algorithm'].isin(['A*_Manhattan', 'A*_Euclidean'])]
+    
+    # Time comparison
+    plt.figure()
+    
+    sns.barplot(data=df_astar, x='maze_size', y='time', hue='algorithm', order=['small', 'medium', 'large'])
+    
+    plt.title("A* Heuristics: Time Comparison")
+    plt.ylabel("Time (seconds)")
+    
+    plt.savefig("appendix_figures/astar_heuristics_time.png", bbox_inches='tight')
+    plt.close()
+    
+    # Path length comparison
+    plt.figure()
+    sns.barplot(data=df_astar, x='maze_size', y='path_length', hue='algorithm', order=['small', 'medium', 'large'])
+    
+    plt.title("A* Heuristics: Path Length Comparison")
+    plt.ylabel("Path Length")
+    
+    plt.savefig("appendix_figures/astar_heuristics_path.png", bbox_inches='tight')
+    plt.close()
+
+def plot_items_collection(df):
+    # Filtering for item collection algorithms
+    df_items = df[df['algorithm'].isin(['A*_Items', 'Greedy_Items'])]
+    
+    # Time comparison
+    plt.figure()
+    sns.barplot(data=df_items, x='maze_size', y='time', hue='algorithm', order=['small', 'medium', 'large'])
+    
+    plt.title("Item Collection: Time Comparison")
+    plt.ylabel("Time (seconds)")
+    
+    plt.savefig("appendix_figures/items_time_comparison.png", bbox_inches='tight')
+    plt.close()
+    
+    # Path length comparison
+    plt.figure()
+    sns.barplot(data=df_items, x='maze_size', y='path_length', hue='algorithm', order=['small', 'medium', 'large'])
+    
+    plt.title("Item Collection: Path Length Comparison")
+    plt.ylabel("Path Length")
+    
+    plt.savefig("appendix_figures/items_path_comparison.png", bbox_inches='tight')
+    plt.close()
+
+def plot_adversarial_comparison(df):
+    # Filtering adversarial algorithms
+    adversaries = ['Minmax', 'Alpha-Beta', 'Expectimax']
+    df_adv = df[df['algorithm'].isin(adversaries)]
+    
+    # Grouping by opponents and algorithm
+    g = sns.catplot(
+        data=df_adv, kind='bar',
+        
+        x='opponents', y='time', hue='algorithm',
+        
+        col='maze_size', col_order=['small', 'medium', 'large'],
+        
+        errorbar='sd', palette='dark', alpha=0.6
+    )
+
+    g.set_axis_labels("Number of Opponents", "Time (seconds)")
+    
+    g.set_titles("Maze Size: {col_name}")
+    
+    g.fig.suptitle("Adversarial Algorithms: Time by Opponents and Maze Size", y=1.05)
+    
+    plt.savefig("appendix_figures/adversarial_time_comparison.png", bbox_inches='tight')
+    plt.close()
+
+def plot_overall_summary(df):
+    # Aggregating mean time and path length per algorithm
+    df_summary = df.groupby(['algorithm', 'maze_size']).agg({'time': 'mean', 'path_length': 'mean'}).reset_index()
+    
+    # Time summary
+    plt.figure()
+    sns.lineplot(data=df_summary, x='maze_size', y='time', hue='algorithm', marker='o', sort=False, markersize=10)
+    
+    plt.title("Algorithm Time Comparison Across Maze Sizes")
+    plt.ylabel("Average Time (seconds)")
+    
+    plt.savefig("appendix_figures/summary_time.png", bbox_inches='tight')
+    plt.close()
+    
+    # Path length summary
+    plt.figure()
+    sns.lineplot(data=df_summary, x='maze_size', y='path_length', hue='algorithm', marker='o', sort=False, markersize=10)
+    
+    plt.title("Algorithm Path Length Comparison Across Maze Sizes")
+    plt.ylabel("Average Path Length")
+    
+    plt.savefig("appendix_figures/summary_path.png", bbox_inches='tight')
+    plt.close()
+
 def main():
     run_experiments()
+
+    # Creating the output directory
+    os.makedirs("appendix_figures", exist_ok=True)
+    
+    # Loading and preprocessing data
+    df = load_experiment_data()
+    
+    # Generating plots
+    plot_early_deliverables(df)
+    plot_astar_heuristics(df)
+    plot_items_collection(df)
+    plot_adversarial_comparison(df)
+    plot_overall_summary(df)
 
     pygame.quit()
 

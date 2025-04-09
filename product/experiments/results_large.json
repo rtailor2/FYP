@@ -2,106 +2,73 @@
   "DFS": [
     {
       "run": 1,
-      "time": 0.014633893966674805,
-      "path_length": 319
+      "time": 0.00970911979675293,
+      "path_length": 173
     },
     {
       "run": 2,
-      "time": 0.014873266220092773,
-      "path_length": 319
+      "time": 0.009869098663330078,
+      "path_length": 173
     }
   ],
   "BFS": [
     {
       "run": 1,
-      "time": 0.0013659000396728516,
-      "path_length": 269
+      "time": 0.001764059066772461,
+      "path_length": 143
     },
     {
       "run": 2,
-      "time": 0.0012378692626953125,
-      "path_length": 269
+      "time": 0.001725912094116211,
+      "path_length": 143
     }
   ],
   "UCS": [
     {
       "run": 1,
-      "time": 0.0018880367279052734,
-      "path_length": 269
+      "time": 0.0028460025787353516,
+      "path_length": 173
     },
     {
       "run": 2,
-      "time": 0.0018029212951660156,
-      "path_length": 269
+      "time": 0.002836942672729492,
+      "path_length": 143
     }
   ],
   "A*_Manhattan": [
     {
       "run": 1,
-      "time": 0.016740083694458008,
-      "path_length": 381
+      "time": 0.030039072036743164,
+      "path_length": 283
     },
     {
       "run": 2,
-      "time": 0.017202138900756836,
-      "path_length": 381
+      "time": 0.030383825302124023,
+      "path_length": 283
     }
   ],
   "A*_Euclidean": [
     {
       "run": 1,
-      "time": 0.01836109161376953,
-      "path_length": 381
+      "time": 0.03526902198791504,
+      "path_length": 283
     },
     {
       "run": 2,
-      "time": 0.01763606071472168,
-      "path_length": 381
+      "time": 0.033083200454711914,
+      "path_length": 265
     }
   ],
   "A*_Items": [],
   "Greedy_Items": [],
   "Reflex": [],
-  "Minmax_1_Opp": [
-    {
-      "run": 1,
-      "time": 181.56789708137512,
-      "path_length": 70
-    }
-  ],
-  "Minmax_2_Opp": [
-    {
-      "run": 1,
-      "time": 276.4993190765381,
-      "path_length": 26
-    }
-  ],
-  "Minmax_3_Opp": [
-    {
-      "run": 1,
-      "time": 366.24165892601013,
-      "path_length": 7
-    }
-  ],
-  "Alpha-Beta_1_Opp": [
-    {
-      "run": 1,
-      "time": 181.73197889328003,
-      "path_length": 78
-    }
-  ],
-  "Alpha-Beta_2_Opp": [
-    {
-      "run": 1,
-      "time": 277.50032782554626,
-      "path_length": 30
-    }
-  ],
-  "Alpha-Beta_3_Opp": [
-    {
-      "run": 1,
-      "time": 394.48377895355225,
-      "path_length": 8
-    }
-  ]
+  "Minmax_1_Opp": [],
+  "Minmax_2_Opp": [],
+  "Minmax_3_Opp": [],
+  "Alpha-Beta_1_Opp": [],
+  "Alpha-Beta_2_Opp": [],
+  "Alpha-Beta_3_Opp": [],
+  "Expectimax_1_Opp": [],
+  "Expectimax_2_Opp": [],
+  "Expectimax_3_Opp": []
 }
