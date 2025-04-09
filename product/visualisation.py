@@ -1780,7 +1780,9 @@ def run_expectimax_experiments(maze, maze_folder, cols, rows, start_cell, top_le
         run_start = time.time()
 
         while steps < max_steps and any(cell.has_item for cell in maze):
+            # Timeout for if alpha-beta runs for too long
             if time.time() - run_start > timeout:
+                print(f"Run {run} exceeded {timeout}s timeout.")
                 break
 
             action = expectimax_agent.getAction(state, totalAgents)
