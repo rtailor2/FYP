@@ -1,5 +1,73 @@
 # Diary
 
+## 24 Mar - 9 Apr
+What I did: Completed the entire project in regard to Reflex agent correction, MinMax, AlphaBeta, Expectimax implementation, I didn't graph creation functionalitycompleted with the entire project in regard to reflex agent correction, MinnMax, beta, expect implementation, added in graph creation functionality.
+## 18 Mar - 23 Mar
+What I did: Implemented player as a Reflex Agent. Increased Reflex Agent intelligence with wall detection. Enemy can now observe Reflex Agent and move away to assist with Reflex Agent times.
+## 3 Mar - 18 Mar
+What I did: Formatted and logged experiments using JSON. Adding items to cells. Implementing A* and Greedy Search to collect all items in as few steps as possible. Experiments run automatically without user input.
+
+## 24 Feb - 2 Mar
+What I did: Completion of A*.
+Next steps: Formatted log.
+
+## 20 Jan - 26 Jan
+What I did: Implemented a stopwatch and a log for the results.
+What I achieved since the previous week: Stopwatch implementation. Log implementation.
+Next steps: Maze generation for multiple experiments.
+
+## Monday 20th of January (1:35:48 hours)
+What I did: Re-familiarised myself with my project. Updated outdated imports. Begun implementing a stopwatch.
+Next steps: Implement the stopwatch.
+
+## Friday 13th of December (2 hours)
+What I did: Gave the presentation and asked questions to others.
+
+## Thursday 12th of December (9:16:14 hours)
+What I did: Presentation preparation. Completion of report and video.
+What I achieved since last entry: Completion of report and video.
+Next steps: Give the presentation tomorrow.
+
+## Wednesday 11th of December (5:46:17 hours)
+What I did: Presentation preparation and run-throughs with friend. Updates made to presentation. Working on UML and report.
+What I achieved since last entry: Confidence with presentation.
+Next steps: Finish report.
+
+## Tuesday 10th of December (3:05:05 hours)
+What I did: Worked on the report.
+What I achieved since last entry: Continue working on report.
+Next steps: Finish report.
+
+## Saturday 7th of December (3:14:47 hours)
+What I did: Implemented Uniform-Cost Search. Changed enemy logic. Made presentation. Rehearsed presentation. Played around with enemy movements yet failed to make a commit-worthy change.
+What I achieved since last entry: Uniform-Cost Search implementation. Made presentation.
+Next steps: Fix UCS UI issues and implement intelligent enemy movements.
+
+## Friday 6th of December (1:46:24 hours)
+What I did: Changed the cost function in such a way that traversing some areas is more expensive than traversing other areas. Displayed cost function.
+What I achieved since last entry: Implemented and displayed cost function.
+Next steps: Implement Uniform-Cost Search.
+
+## Thursday 5th of December (1:05:18 hours)
+What I did: Began to change the cost function in such a way that traversing some areas is more expensive than traversing other areas. Tried using eucleadian distance to calculate distance between enemies and player.
+What I achieved since last entry: Used eucleadian distance to calculate distance between enemies and player.
+Next steps: Change the cost function in such a way that traversing some areas is more expensive than traversing other areas.
+
+## Wednesday 4th of December (1:33:26 hours)
+What I did: Implemented multi-agent adversaries and combined classes.
+What I achieved since last entry: Implemented enemies and have random movement.
+Next steps: Change the cost function in such a way that traversing some areas is more expensive than traversing other areas.
+
+## Tuesday 3rd of December (2:01:28 hours)
+What I did: Worked on implementing a graph search version of depth-first search and breadth-first search.
+What I achieved since last entry: Implemented graph search version of depth-first search and breadth-first search with coloured path visualisation.
+Next steps: Bring back multi-agent adversaries, change the cost function in such a way that traversing some areas is more expensive than traversing other areas.
+
+## Monday 2nd of December (2:09:41 hours)
+What I did: Worked on implementing a graph search version of depth-first search and breadth-first search.
+What I achieved since last entry: N/A.
+Next steps: Continue to implement a graph search version of depth-first search and breadth-first search.
+
 ## Friday 29th of November (1:38:23 hours)
 What I did: Worked on implementing a graph search version of depth-first search and breadth-first search.
 What I achieved since last entry: N/A.
