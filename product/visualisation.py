@@ -1555,6 +1555,8 @@ def run_alphabeta_experiments(maze, maze_folder, cols, rows, start_cell, top_lef
     # Running the multiple experiments
     for run in range(1, 2):
 
+        print(f"Starting the Alpha-Beta run {run} with {numOpponents} opponents.")
+
         # Resetting the player position and the maze items
         player.x = start_cell.x
         player.y = start_cell.y
