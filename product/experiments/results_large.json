@@ -1,0 +1,146 @@
+{
+  "DFS": [
+    {
+      "run": 1,
+      "time": 0.05435609817504883,
+      "path_length": 459
+    },
+    {
+      "run": 2,
+      "time": 0.05493879318237305,
+      "path_length": 459
+    }
+  ],
+  "BFS": [
+    {
+      "run": 1,
+      "time": 0.0022149085998535156,
+      "path_length": 431
+    },
+    {
+      "run": 2,
+      "time": 0.002249002456665039,
+      "path_length": 431
+    }
+  ],
+  "UCS": [
+    {
+      "run": 1,
+      "time": 0.0033922195434570312,
+      "path_length": 431
+    },
+    {
+      "run": 2,
+      "time": 0.0036821365356445312,
+      "path_length": 431
+    }
+  ],
+  "A*_Manhattan": [
+    {
+      "run": 1,
+      "time": 0.019179105758666992,
+      "path_length": 479
+    },
+    {
+      "run": 2,
+      "time": 0.018597841262817383,
+      "path_length": 479
+    }
+  ],
+  "A*_Euclidean": [
+    {
+      "run": 1,
+      "time": 0.020040035247802734,
+      "path_length": 483
+    },
+    {
+      "run": 2,
+      "time": 0.01971268653869629,
+      "path_length": 483
+    }
+  ],
+  "A*_Items": [
+    {
+      "run": 1,
+      "time": 367.9053359031677,
+      "path_length": 1533
+    }
+  ],
+  "Greedy_Items": [
+    {
+      "run": 1,
+      "time": 205.0901279449463,
+      "path_length": 1446
+    }
+  ],
+  "Reflex": [
+    {
+      "run": 1,
+      "time": 90.0018150806427,
+      "path_length": 5019
+    }
+  ],
+  "Minmax_1_Opp": [
+    {
+      "run": 1,
+      "time": 90.74671387672424,
+      "path_length": 15
+    }
+  ],
+  "Minmax_2_Opp": [
+    {
+      "run": 1,
+      "time": 95.65341281890869,
+      "path_length": 3
+    }
+  ],
+  "Minmax_3_Opp": [
+    {
+      "run": 1,
+      "time": 152.74290370941162,
+      "path_length": 1
+    }
+  ],
+  "Alpha-Beta_1_Opp": [
+    {
+      "run": 1,
+      "time": 91.88011074066162,
+      "path_length": 17
+    }
+  ],
+  "Alpha-Beta_2_Opp": [
+    {
+      "run": 1,
+      "time": 97.79124712944031,
+      "path_length": 4
+    }
+  ],
+  "Alpha-Beta_3_Opp": [
+    {
+      "run": 1,
+      "time": 232.7064402103424,
+      "path_length": 2
+    }
+  ],
+  "Expectimax_1_Opp": [
+    {
+      "run": 1,
+      "time": 91.41068911552429,
+      "path_length": 15
+    }
+  ],
+  "Expectimax_2_Opp": [
+    {
+      "run": 1,
+      "time": 96.06175398826599,
+      "path_length": 3
+    }
+  ],
+  "Expectimax_3_Opp": [
+    {
+      "run": 1,
+      "time": 153.1627058982849,
+      "path_length": 1
+    }
+  ]
+}
