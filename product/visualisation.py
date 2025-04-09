@@ -1149,8 +1149,6 @@ def minmax_search(state, depth, agentIndex, totalAgents, visited=None):
             if score > bestScore:
                 bestScore = score
                 bestAction = action
-
-            print(f"Action: {action}, Score: {score}, PlayerPos: {successor.getPlayerPosition()}")
         
         return bestScore, bestAction
     
@@ -1668,6 +1666,173 @@ def run_alphabeta_experiments(maze, maze_folder, cols, rows, start_cell, top_lef
 
     return overall_alphabeta_results
 
+class ExpectimaxAgent:
+    def __init__(self, depth=2):
+        self.depth = depth
+
+    def getAction(self, state, totalAgents):
+        score, action = expectimax_search(state, self.depth, 0, totalAgents)
+        return action
+    
+def expectimax_search(state, depth, agentIndex, totalAgents):
+    legal_actions = state.getLegalActions(agentIndex)
+
+    if depth <= 0 or not legal_actions:
+        return evaluation_function(state), None
+    
+    if agentIndex == 0: # Player
+        best_value = -float('inf')
+        best_action = None
+
+        for action in legal_actions:
+            successor = state.generateSuccessor(agentIndex, action)
+            
+            next_agent = (agentIndex + 1) % totalAgents
+
+            if next_agent == 0:
+                new_depth = depth - 1
+            else:
+                new_depth = depth
+
+            value, _ = expectimax_search(successor, new_depth, next_agent, totalAgents)
+
+            if value > best_value:
+                best_value = value
+                best_action = action
+
+        return best_value, best_action
+    
+    else: # Opponent
+        expected_value = 0.0
+
+        num_actions = len(legal_actions)
+
+        if num_actions == 0:
+            return evaluation_function(state), None
+        
+        prob = 1.0 / num_actions
+
+        for action in legal_actions:
+            successor = state.generateSuccessor(agentIndex, action)
+
+            next_agent = (agentIndex + 1) % totalAgents
+
+            if next_agent == 0:
+                new_depth = depth - 1
+            else:
+                new_depth = depth
+
+            value, _ = expectimax_search(successor, new_depth, next_agent, totalAgents)
+
+            expected_value += prob * value
+
+        return expected_value, None
+    
+# Expectimax experiments
+def run_expectimax_experiments(maze, maze_folder, cols, rows, start_cell, top_left, goal_cell, enemies, numOpponents, clock, screen):
+    overall_expectimax_results = []
+
+    player.path = []
+    totalAgents = 1 + numOpponents
+    expectimax_agent = ExpectimaxAgent(depth=2)
+
+    size_timeouts = {
+        "small": {1: 60, 2: 90, 3: 120},
+        "medium": {1: 120, 2: 180, 3: 240},
+        "large": {1: 180, 2: 270, 3: 360}
+    }
+
+    if cols <= 10 and rows <= 10:
+        size = "small"
+    elif cols <= 17 and rows <= 17:
+        size = "medium"
+    else:
+        size = "large"
+    
+    timeout = size_timeouts[size][numOpponents]
+
+    for run in range(1, 2):
+        print(f"Starting Expectimax run {run} with {numOpponents} opponents.")
+
+        for op in enemies[numOpponents:]:
+            op.x, op.y = -100, -100
+
+        player.x, player.y = start_cell.x, start_cell.y
+        for cell in maze:
+            cell.has_item = True
+        start_cell = get_cell(maze, start_cell.x, start_cell.y, cols, rows)
+        if start_cell:
+            start_cell.has_item = False
+
+        for i, op in enumerate(enemies[:numOpponents]):
+            op.x, op.y = op.start_x, op.start_y
+            op.last_move_time = 0
+
+        state = MinmaxGameState(maze, player, enemies[:numOpponents])
+        expectimax_path = []
+        steps, max_steps = 0, cols * rows * 4
+        run_start = time.time()
+
+        while steps < max_steps and any(cell.has_item for cell in maze):
+            if time.time() - run_start > timeout:
+                break
+
+            action = expectimax_agent.getAction(state, totalAgents)
+            if not action:
+                break
+
+            state = state.generateSuccessor(0, action)
+            new_pos = state.getPlayerPosition()
+            cell = get_cell(maze, new_pos[0], new_pos[1], cols, rows)
+            expectimax_path.append(cell)
+            if cell and cell.has_item:
+                cell.has_item = False
+
+            for agent_idx in range(1, totalAgents):
+                legal = state.getLegalActions(agent_idx)
+                if legal:
+                    opp_action = random.choice(legal)
+                    state = state.generateSuccessor(agent_idx, opp_action)
+
+            steps += 1
+            
+            # Visualising the current state
+            screen.fill(pygame.Color("darkslategray"))
+
+            for cell in maze:
+                cell.draw(screen)
+
+                if cell.has_item:
+                    cell.draw_item(screen, strawberry_img)
+
+            current = get_cell(maze, state.getPlayerPosition()[0], state.getPlayerPosition()[1], cols, rows)
+            
+            if current:
+                current.highlight(screen, pygame.Color("coral"))
+
+            # Drawing the state player and the opponents which are separate from the global player
+            temp_player = state.player
+
+            temp_player.draw(screen)
+
+            for op in state.opponents[:numOpponents]:
+                op.draw(screen)
+
+            pygame.display.update()
+            clock.tick(60)
+
+        pygame.display.update()
+
+        run_elapsed = time.time() - run_start
+        experiment_data = {
+            "run": run,
+            "time": run_elapsed,
+            "path_length": len(expectimax_path)
+        }
+        overall_expectimax_results.append(experiment_data)
+
+    return overall_expectimax_results
+
 # Running experiments
 def run_experiments():
     global screen, clock, columns, rows, player
@@ -2076,6 +2241,21 @@ def run_experiments():
         
         alphaBeta_results_3 = run_alphabeta_experiments(maze, maze_folder, cols, rows, start_cell, top_left, goal_cell, enemies, 3, clock, screen)
         overall_results[size]["Alpha-Beta_3_Opp"] = alphaBeta_results_3
+
+        print(f"Running Expectimax experiments for {size} maze with 1 opponent.")
+
+        expectimax_results_1 = run_expectimax_experiments(maze, maze_folder, cols, rows, start_cell, top_left, goal_cell, enemies, 1, clock, screen)
+        overall_results[size]["Expectimax_1_Opp"] = expectimax_results_1
+
+        print(f"Running Expectimax experiments for {size} maze with 2 opponents.")
+
+        expectimax_results_2 = run_expectimax_experiments(maze, maze_folder, cols, rows, start_cell, top_left, goal_cell, enemies, 2, clock, screen)
+        overall_results[size]["Expectimax_2_Opp"] = expectimax_results_2
+
+        print(f"Running Expectimax experiments for {size} maze with 3 opponents.")
+
+        expectimax_results_3 = run_expectimax_experiments(maze, maze_folder, cols, rows, start_cell, top_left, goal_cell, enemies, 3, clock, screen)
+        overall_results[size]["Expectimax_3_Opp"] = expectimax_results_3
 
         # Saving each experiment result as a JSON file
         results_filename = os.path.join(experiments_folder, f"results_{size}.json")
