@@ -423,7 +423,14 @@ class Enemy:
 def heuristic_enemy(cell, goal):
     return abs(cell.x - goal.x) + abs(cell.y - goal.y)
 
-def astar_search(grid, start, goal, heuristic):
+_path_cache = {} # For using A* pathfinding
+
+def astar_search(grid, start, goal, heuristic, use_cache=True):
+    cache_key = (start.x, start.y, goal.x, goal.y)
+
+    if use_cache and cache_key in _path_cache:
+        return _path_cache[cache_key]
+    
     open_list = []
 
     heapq.heappush(open_list, (heuristic(start, goal), 0, start, [start]))
@@ -434,6 +441,8 @@ def astar_search(grid, start, goal, heuristic):
         priority, cost, current, path = heapq.heappop(open_list)
 
         if current == goal:
+            if use_cache:
+                _path_cache[cache_key] = path
             return path
         
         if current in visited and visited[current] <= cost:
@@ -449,7 +458,9 @@ def astar_search(grid, start, goal, heuristic):
             new_priority = new_cost + heuristic(neighbour, goal)
             heapq.heappush(open_list, (new_priority, new_cost, neighbour, path + [neighbour]))
 
-    return []
+    _path_cache[cache_key] = path # Caching the result
+
+    return path
 
 def update_enemy_paths(enemies, grid_cells, player):
     for enemy in enemies:
@@ -786,9 +797,6 @@ def animate_path(player, enemies, grid, screen, clock):
             if cell.has_item:
                 cell.draw_item(screen, strawberry_img)
 
-        current_cell = get_cell(grid, player.x, player.y, columns, rows)
-
-        if current_cell:
             current_cell.highlight(screen, pygame.Color("coral"))
 
         player.draw(screen)
@@ -799,6 +807,8 @@ def animate_path(player, enemies, grid, screen, clock):
         pygame.display.update()
 
         clock.tick(60) # Change this to speed up everything
+
+    player.path = [] # After the player has been animated, remove the path
 
 def visualise_path(path):
     if not path:
@@ -998,31 +1008,31 @@ class MinmaxGameState:
             if not current_cell.walls["bottom"]:
                 actions.append("South")
 
-            """ # Do not reverse to the previous cell if there are alternatives
-            if agentIndex == 0 and len(self.player.path) >= 2:
-                previous_cell = self.player.path[-1]
-                filtered_actions = []
+            # Do not reverse to the previous cell if there are alternatives
+            if agentIndex == 0 and len(self.player.path) >= 2: # Checking if there is movement history
+                last_cell = self.player.path[-2]
 
-                for action in actions:
-                    dx, dy = 0, 0
-                    if action == "North":
-                        actions.append("West")
-                    elif action == "South":
-                        actions.append("East")
-                    elif action == "East":
-                        actions.append("North")
-                    elif action == "West":
-                        actions.append("South")
+                dx = x - last_cell.x
+                dy = y - last_cell.y
 
-                    new_x, new_y = x + dx, y + dy
+                # Not wanting to do reverse actions
+                reverse_actions = []
 
-                    # Skip the move if it would take us to the previous cell
-                    if (new_x, new_y) == (previous_cell.x, previous_cell.y):
-                        continue
-                    filtered_actions.append(action)
+                if dx == 1: 
+                    reverse_actions.append("West")
+                elif dx == -1:
+                    reverse_actions.append("East")
+                if dy == 1:
+                    reverse_actions.append("North")
+                elif dy == -1:
+                    reverse_actions.append("South")
 
-                if filtered_actions:
-                    return filtered_actions """
+                if reverse_actions:
+                    filtered_actions = [a for a in actions if a not in reverse_actions]
+                    if filtered_actions:
+                        actions = filtered_actions
+
+                return actions
 
         return actions
     
@@ -1066,6 +1076,10 @@ class MinmaxGameState:
 
             elif action == "West":
                 new_player.move(-1, 0, self.maze)
+
+            new_cell = get_cell(self.maze, new_player.x, new_player.y, columns, rows)
+            if new_cell:
+                new_player.path.append(new_cell)
 
             # If there is an item, collect it :D
             current = get_cell(new_maze, new_player.x, new_player.y, columns, rows)
@@ -1115,6 +1129,8 @@ def minmax_search(state, depth, agentIndex, totalAgents, visited=None):
         bestScore = -float('inf')
         bestAction = None
 
+        action_scores = []
+
         for action in legalActions:
             successor = state.generateSuccessor(agentIndex, action)
 
@@ -1123,9 +1139,18 @@ def minmax_search(state, depth, agentIndex, totalAgents, visited=None):
 
             score, _ = minmax_search(successor, nextDepth, nextAgent, totalAgents, visited)
 
+            action_scores.append((score, action))
+
+            # Sorting by the score and want to move forward
+            action_scores.sort(reverse=True, key=lambda x: x[0])
+
+            bestScore, bestAction = action_scores[0]
+
             if score > bestScore:
                 bestScore = score
                 bestAction = action
+
+            print(f"Action: {action}, Score: {score}, PlayerPos: {successor.getPlayerPosition()}")
         
         return bestScore, bestAction
     
@@ -1156,106 +1181,108 @@ def evaluation_function(state):
     items = state.getItemsPositions()
     itemsLeft = state.getRemainingItemsCount()
 
+    closestItemDist = 0
+
+    item_penalty = itemsLeft * 5000
+
+    path = state.player.path
+    unique_cells = len({(c.x, c.y) for c in path})
+
+    visit_counts = {}
+    for cell in path:
+        key = (cell.x, cell.y)
+
+        visit_counts[key] = visit_counts.get(key, 0) + 1
+
+        revisit_penalty = sum((count ** 3) * 1000 for count in visit_counts.values())
+
+
+    # Closest item distance is calculated using A* path length instead of Manhattan to consider walls
     if items:
-        closestItemDist = min(manhattanDistance(playerPos, itemPos) for itemPos in items)
-
-    else:
-        closestItemDist = 0
-
-    enemyPenalty = 0
-
-    for enemyPos in state.getOpponentPositions():
-        d = manhattanDistance(playerPos, enemyPos)
+        start_cell = get_cell(state.maze, playerPos[0], playerPos[1], columns, rows)
         
-        if d < 3:
-            enemyPenalty += (3 - d) * 100
+        closest_dist = float('inf')
 
-    # I had a vertical loop which is fixed - now I have a horizontal loop. Going to make penalties specifically for the horizontal loops
-    recent_visits = state.player.path[-10:].count(playerPos)
-
-    # Loop penalty because that is a problem I face (it keeps going up and down)
-    loopPenalty = max(0, recent_visits * 200) # Trying to keep the penalty low so the player likes to explore more
-
-    recent_horizontal_visits = [pos[1] for pos in state.player.path[-6:]]
-
-    horizontalLoopPenalty = len(set(recent_horizontal_visits)) <= 2
-
-    horizontalLoopPenalty *= 300 # Increasing the horizontal loop penalty
-
-    loopPenalty += horizontalLoopPenalty
-
-    current_cell = get_cell(state.maze, playerPos[0], playerPos[1], columns, rows)
+        reachable = False
         
-    itemBonus = 0
-    itemProximityBonus = 0
-
-    if current_cell and current_cell.has_item:
-        itemBonus = 1000
-    else:
-        for item in items:
-            distanceToItem = manhattanDistance(playerPos, item)
-            if distanceToItem < 1:
-                itemBonus += 1000
+        for item_pos in items:
+            item_cell = get_cell(state.maze, item_pos[0], item_pos[1], columns, rows)
             
-            itemProximityBonus += 50 / distanceToItem
+            path = astar_search(state.maze, start_cell, item_cell, heuristic_enemy, use_cache=False)
+            
+            if path:
+                reachable = True
+                if len(path) < closest_dist:
+                    closest_dist = len(path)
+        
+        if reachable:
+            closestItemDist = closest_dist 
+        else:
+            closestItemDist = 10000 # Punishment if there are no reachable items
 
-    unique_positions = len(set(state.player.path))
-    progressBonus = unique_positions * 5
+    # Penalising recent position visits
+    recent_positions = state.player.path[-5:] # Tracking the last 5 positions
+    position_penalty = sum(5000 for pos in recent_positions if pos == playerPos)
 
-    # Having a lower score is better
-    score = -itemsLeft * 150 - closestItemDist * 100 - enemyPenalty - loopPenalty + itemBonus + progressBonus + itemProximityBonus
+    # Penalising visits to the current position
+    total_visits = state.player.path.count((player.x, player.y))
+    total_visit_penalty = (total_visits ** 2) * 10000
 
-    recent_positions = state.player.path[-5:]
+    # Penalties for backtracking repeatedly
+    consecutive_penalty = 0
+    if len(recent_positions) >= 2 and recent_positions.count(playerPos) > 2:
+        consecutive_penalty = 200000  # 3+ repeats gives a heavy penalty
 
-    if len(set(recent_positions)) < 3: # If the unique positions are less than three
-        score -= 200 # PENALTY
+    # Do not stay in empty cells
+    current_cell = get_cell(state.maze, playerPos[0], playerPos[1], columns, rows)
+    empty_cell_penalty = 500 if (current_cell and not current_cell.has_item) else 0
 
-    if playerPos in recent_positions:
-        score -= 50 # Don't want to visit the same position frequently - the depth isn't large enough and will not be increased (the experiment will be too slow) so code will keep track of the visited cells
-
-    # Penalties for revisiting the same cell
-    if len(state.player.path) > 1:
-        last_position = state.player.path[-2]
-        if playerPos == last_position:
-            score -= 20000
+    # Penalties for backtracking
+    backtrack_penalty = 0
 
     if len(state.player.path) > 2:
-        second_last_position = state.player.path[-3]
-        if playerPos == second_last_position:
-            score -= 50000
+        previous_cell = state.player.path[-2]
 
-    if len(state.player.path) > 3:
-        last_position = state.player.path[-4]
-        if playerPos == last_position:
-            score -= 70000
+        if (player.x, player.y) == (previous_cell.x, previous_cell.y):
+            backtrack_penalty = 20000
 
-    """ if len(state.player.path) > 4:
-        second_last_position = state.player.path[-5]
-        if playerPos == second_last_position:
-            score -= 90000 """
+    # Exploration bonus
+    unique_positions = len(set(state.player.path))
+    exploration_bonus = unique_positions * 500
 
-    # Based on a theory that the agent does not want to collect an item because of the drop in points, this is an introduction of a reward for collecting the final item
-    if itemsLeft == 1:
-        loopPenalty = 0
-        if current_cell and current_cell.has_item:
-            score += 5000
-    else:
-        if recent_positions.count(playerPos) > 2: # Do not revisit the same cell - because it keeps looping!
-            score -= 100
+    # Penalty for being in cells that the opponents are moving towards
+    opponent_path_penalty = 0
 
-    stagnationPenalty = 0
+    for op in state.opponents:
+        if op.path:
+            next_op_cell = op.path[0]
 
-    # Lack of progress gives a stagnation penalty
-    if not state.getRemainingItemsCount() > 0:
-        stagnationPenalty = 500
-        score -= stagnationPenalty
+            if manhattanDistance(playerPos, (next_op_cell.x, next_op_cell.y)) < 3:
+                opponent_path_penalty += 500
 
-    score += (len(set(state.player.path)) * 50) # Reward for exploring new positions
+    direction_penalty = 0
+
+    if len(state.player.path) >= 2:
+        current_dir = (player.x - state.player.path[-2].x, player.y - state.player.path[-2].y)
+        prev_dir = (state.player.path[-2].x - state.player.path[-3].x, state.player.path[-2].y - state.player.path[-3].y) if len(state.player.path) >=3 else (0,0)
+        if current_dir == (-prev_dir[0], -prev_dir[1]):
+            direction_penalty = 30000  # Adding a heavy penalty for reversing direction
+
+    # There are still loops. Trying to implement a cycle detector to stop it!
+    cycle_penalty = 0
+    path = state.player.path
+    if len(path) >= 6:
+        last_six = path[-6:]
+
+        if last_six[0] == last_six[3] and last_six[1] == last_six[4] and last_six[2] == last_six[5]:
+            cycle_penalty = 150000
+
+    score = (-itemsLeft*1000 - closestItemDist*500 + exploration_bonus - position_penalty - backtrack_penalty*2 - consecutive_penalty - empty_cell_penalty - opponent_path_penalty + total_visit_penalty - direction_penalty - cycle_penalty + unique_cells*6000 - item_penalty)
 
     return score
 
 class MinmaxAgent:
-    def __init__(self, depth = 2):
+    def __init__(self, depth=3):
         self.depth = depth
 
     # Returning the best action for agent index 0 which is the player
@@ -1269,6 +1296,8 @@ def run_minmax_experiments(maze, maze_folder, cols, rows, start_cell, top_left, 
     # Assuming that the opponents list has numOpponents opponents
 
     overall_minmax_results = []
+
+    player.path = []
 
     # Setting up the agents where 0 is player and 1+ numOpponents are opponents
     totalAgents = 1 + numOpponents
@@ -1294,6 +1323,11 @@ def run_minmax_experiments(maze, maze_folder, cols, rows, start_cell, top_left, 
         for cell in maze:
             cell.has_item = True
 
+        # The start cell should not have an item
+        start_cell = get_cell(maze, start_cell.x, start_cell.y, cols, rows)
+        if start_cell:
+            start_cell.has_item = False
+
         # Having a counter for remaining items
         remaining_items = sum(1 for cell in maze if cell.has_item)
 
@@ -1314,10 +1348,10 @@ def run_minmax_experiments(maze, maze_folder, cols, rows, start_cell, top_left, 
 
         run_start = time.time()
 
-        while state.getRemainingItemsCount() > 0 and steps < max_steps:
+        while steps < max_steps and any(cell.has_item for cell in maze):
 
-            if time.time() - run_start > 60:
-                print(f"Run {run} exceeded 60 seconds. Skipping...")
+            if time.time() - run_start > 120:
+                print(f"Run {run} exceeded 120 seconds. Skipping...")
                 break
 
             action = minmax_agent.getAction(state, totalAgents)
@@ -1374,6 +1408,8 @@ def run_minmax_experiments(maze, maze_folder, cols, rows, start_cell, top_left, 
             pygame.display.update()
             clock.tick(60)
 
+        pygame.display.update()
+
         run_elapsed = time.time() - run_start
 
         experiment_data = {"run": run, "time": run_elapsed, "path_length": len(minmax_path)}
@@ -1389,10 +1425,12 @@ def run_minmax_experiments(maze, maze_folder, cols, rows, start_cell, top_left, 
 
         for i, op in enumerate(state.opponents):
             enemies[i].x, enemies[i].y = op.x, op.y
+            enemies[i].path = []
         
         # Setting and animating the player path
-        player.path = minmax_path.copy()
-        animate_path(player, enemies[:numOpponents], maze, screen, clock)
+        # player.path = minmax_path.copy()
+        # animate_path(player, enemies[:numOpponents], maze, screen, clock)
+        player.path = []
 
         # if run_elapsed > 60:
         #     print(f"Experiment with {numOpponents} opponents exceeded 60 seconds. Skipping this experiment.")
@@ -1580,8 +1618,8 @@ def run_alphabeta_experiments(maze, maze_folder, cols, rows, start_cell, top_lef
             enemies[i].x, enemies[i].y = op.x, op.y
 
         # Animating the final path
-        player.path = alphabeta_path.copy()
-        animate_path(player, enemies[:numOpponents], maze, screen, clock)
+        # player.path = alphabeta_path.copy()
+        # animate_path(player, enemies[:numOpponents], maze, screen, clock)
 
     return overall_alphabeta_results
 
@@ -1778,11 +1816,11 @@ def run_experiments():
                     if not current_cell.walls["top"]:
                         actions.append("North")
 
-                    if not current_cell.walls["right"]:
-                        actions.append("East")
-
                     if not current_cell.walls["bottom"]:
                         actions.append("South")
+
+                    if not current_cell.walls["right"]:
+                        actions.append("East")
 
                     if not current_cell.walls["left"]:
                         actions.append("West")
@@ -1849,7 +1887,7 @@ def run_experiments():
         reflex_results = []
 
         # Until every cell's item is collected
-        for run in range(1, 1):
+        for run in range(1, 2):
             # Resetting the player position
             player.x = start_cell.x
             player.y = start_cell.y
