@@ -119,5 +119,4 @@ Contributions welcome!
 
 ---
 
-**Demo Video**: [Link to video here]  
-**Report**: [Link to detailed PDF report here]  
+**Demo Video**: [Demo video](https://www.youtube.com/watch?v=LjxkMjI0n3I). 
