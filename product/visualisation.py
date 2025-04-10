@@ -1325,7 +1325,7 @@ def run_minmax_experiments(maze, maze_folder, cols, rows, start_cell, top_left, 
     timeout = 90
 
     # Running 100 experiments
-    for run in range(1, 2):
+    for run in range(1, 100):
 
         print(f"Starting the Minmax run {run} with {numOpponents} opponents.")
 
@@ -1553,7 +1553,7 @@ def run_alphabeta_experiments(maze, maze_folder, cols, rows, start_cell, top_lef
     timeout = 90
 
     # Running the multiple experiments
-    for run in range(1, 2):
+    for run in range(1, 100):
 
         print(f"Starting the Alpha-Beta run {run} with {numOpponents} opponents.")
 
@@ -1757,7 +1757,7 @@ def run_expectimax_experiments(maze, maze_folder, cols, rows, start_cell, top_le
     
     timeout = 90
 
-    for run in range(1, 2):
+    for run in range(1, 100):
         print(f"Starting Expectimax run {run} with {numOpponents} opponents.")
 
         for op in enemies[numOpponents:]:
@@ -1926,7 +1926,7 @@ def run_experiments():
 
             algo_results = []
 
-            for run in range(1, 3):
+            for run in range(1, 100):
                 enemy_targets = [top_right, bottom_left, bottom_right]
                 for enemy, target in zip(enemies, enemy_targets):
                     enemy.x = enemy.start_x
@@ -1974,7 +1974,7 @@ def run_experiments():
 
             items_algo_results = []
 
-            for run in range(1, 2):
+            for run in range(1, 100):
 
                 # Resetting all the cells to their original state so they have their strawberry item
                 for cell in maze:
@@ -2122,10 +2122,8 @@ def run_experiments():
         timeout = 90
 
         # Until every cell's item is collected
-        for run in range(1, 2):
+        for run in range(1, 100):
 
-            
-            
             # Resetting the player position
             player.x = start_cell.x
             player.y = start_cell.y
