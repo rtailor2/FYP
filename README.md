@@ -114,6 +114,8 @@ Contributions welcome!
 - Algorithm information from [Stuart Russell, Peter Norvig - "Artificial Intelligence A Modern Approach Third Edition"](https://api.pageplace.de/preview/DT0400.9781292401171_A41586057/preview-9781292401171_A41586057.pdf).
 - Maze generation adapted from [Coder Space](https://www.youtube.com/watch?v=Ez7U6jU0q5k).  
 - Pygame tutorials by [C. Code](https://www.youtube.com/watch?v=AY9MnQ4x3zk).  
+- Player images by [Pixel Frog](https://pixelfrog-assets.itch.io/pixel-adventure-1).
+- Enemy images from [Pixel Frog](https://pixelfrog-assets.itch.io/pixel-adventure-2).
 
 ---
 
